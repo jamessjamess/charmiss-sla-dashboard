@@ -53,6 +53,25 @@
     display: flex;
     min-height: 100vh;
   }
+  /* ═══════════════ SIDEBAR COLLAPSE — single source of truth ═══════════════
+     One state drives this: body.sidebar-collapsed, toggled only by toggleSidebar() (JS, see
+     "SIDEBAR COLLAPSE" section below). Exactly the 4 rules here key off it — nothing else in this
+     stylesheet does. This state controls the Sidebar ONLY (width/position of .sidebar, plus
+     .main/.topnav-left reclaiming its space) — it does NOT touch .filter-bar (that's
+     body.topnav-collapsed's job, a fully independent state — see "Collapsible Top Menu" further
+     down) and it never has touched .module-tabs (top tab nav) or .role-pills (avatar/role-switcher
+     group): both live inside .topnav, a sibling of .sidebar (not a descendant of it), so they
+     always render regardless of this state — by construction, not by care taken.
+     No transitions on any of these 4: an earlier version animated .sidebar via transform while
+     .main animated margin-left in parallel — two different animation engines (compositor vs.
+     layout) that can fall out of step under render load, and since .sidebar's z-index (100) sits
+     above .topnav's (50), a still-mid-slide sidebar could paint over content .main had already
+     reflowed into — a real, if narrow, window for the tab bar to look like it vanished. Instant
+     (no-transition) toggles remove the animation entirely, so there's no window left for that. */
+  body.sidebar-collapsed .sidebar { transform: translateX(-100%); }
+  body.sidebar-collapsed .sidebar-toggle { left: 8px; }
+  body.sidebar-collapsed .main { margin-left: 0; }
+  body.sidebar-collapsed .topnav-left { padding-left: 34px; }
   /* SIDEBAR */
   .sidebar {
     width: var(--sidebar-w);
@@ -64,18 +83,15 @@
     top: 0; left: 0; bottom: 0;
     z-index: 100;
     transform: translateX(0);
-    transition: transform .18s ease;
   }
-  body.sidebar-collapsed .sidebar { transform: translateX(-100%); }
   .sidebar-toggle {
     position: fixed; top: 13px; left: calc(var(--sidebar-w) - 13px); z-index: 101;
     width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--gray-200);
     background: var(--white); color: var(--gray-500); font-size: 12px; line-height: 1;
     cursor: pointer; display: flex; align-items: center; justify-content: center;
-    transition: left .18s ease; font-family: inherit;
+    font-family: inherit;
   }
   .sidebar-toggle:hover { color: var(--pink); border-color: var(--pink-light); }
-  body.sidebar-collapsed .sidebar-toggle { left: 8px; }
   .sidebar-backdrop { display: none; }
   .sidebar-logo { padding: 14px 16px 10px; border-bottom: 1px solid var(--gray-100); white-space: nowrap; }
   .logo-title {
@@ -105,8 +121,7 @@
     font-weight: 600; border-right: 2px solid var(--pink);
   }
   /* MAIN */
-  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; transition: margin-left .18s ease; }
-  body.sidebar-collapsed .main { margin-left: 0; }
+  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
   /* TOPNAV */
   .topnav {
     height: var(--header-h); background: var(--white);
@@ -115,18 +130,24 @@
     padding: 0 20px; position: sticky; top: 0; z-index: 50;
   }
   .topnav-left { display: flex; align-items: center; gap: 18px; }
+  /* Role pills + collapse button as one group, not 2 independent space-between children — keeps a
+     guaranteed gap between them regardless of how much the left side (title+tabs) squeezes the
+     available width, instead of leaving their spacing to chance. */
+  .topnav-right { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
   .topnav-title { font-size: 14px; font-weight: 600; color: var(--gray-700); }
-  .user-chip {
-    display: flex; align-items: center; gap: 7px;
-    background: var(--pink-pale); border-radius: 20px; padding: 4px 10px 4px 6px;
+  /* Demo role switcher — persistent pills, always visible, no click-to-reveal menu */
+  .role-pills { display: flex; align-items: center; gap: 8px; }
+  .role-pills-label { font-size: 11.5px; font-weight: 600; color: var(--gray-700); white-space: nowrap; }
+  .role-pills-label .sub { color: var(--pink); font-weight: 700; }
+  .role-pill-group { display: flex; gap: 3px; background: var(--gray-100); padding: 3px; border-radius: 20px; flex-shrink: 0; }
+  .role-pill {
+    width: 27px; height: 27px; border-radius: 50%; border: none; cursor: pointer;
+    font-size: 10px; font-weight: 700; color: var(--gray-600); background: transparent;
+    display: flex; align-items: center; justify-content: center; font-family: inherit;
+    transition: background 0.15s, color 0.15s;
   }
-  .user-avatar {
-    width: 26px; height: 26px; background: var(--pink); border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 10px; font-weight: 700; color: white;
-  }
-  .user-name { font-size: 12px; font-weight: 600; color: var(--gray-700); }
-  .user-role { font-size: 10px; color: var(--pink); }
+  .role-pill:hover { background: var(--white); }
+  .role-pill.active { background: var(--pink); color: white; box-shadow: var(--shadow-sm); }
   /* CONTENT */
   .content { padding: 18px 20px; }
   /* MODULE TABS (top menu bar, inline next to page title) */
@@ -170,7 +191,7 @@
   }
   .btn-filter:hover { background: #7A2E4C; }
   /* KPI CARDS */
-  .kpi-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; margin-bottom: 24px; }
   .kpi-card {
     background: var(--white); border-radius: var(--radius);
     border: 1px solid var(--gray-200); padding: 14px 16px; transition: box-shadow 0.15s;
@@ -184,6 +205,114 @@
   .kpi-value.blue { color: var(--blue); }
   .kpi-value.slate { color: #6A6862; }
   .kpi-sub { font-size: 11.5px; color: var(--gray-600); margin-top: 4px; font-weight: 500; }
+
+  /* ─── In Progress: action-focused stat band + urgent-items table ─── */
+  .action-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  /* In Progress only — its KPI row has 5 cards; Operation Dashboard reuses this same
+     .action-stats class for its own 3-card row and must stay untouched. */
+  #module-inprogress .action-stats { grid-template-columns: repeat(5, 1fr); }
+  /* In Progress's chart row (scoped here, not on the shared .chart-grid-3col rule, since Monthly
+     Report also uses that class for its own row and must stay untouched): without min-width:0 a
+     grid item's default min-width is its content's min-content size, and a card whose title text
+     can't wrap as short forces its own track wider than an equal 1fr/1fr/1fr split — that's what
+     was leaving the Stage-donut column visibly narrower than its two neighbors. */
+  #module-inprogress .chart-grid-3col > .card { min-width: 0; }
+  .action-stat {
+    background: var(--white); border-radius: var(--radius); border: 1px solid var(--gray-200);
+    padding: 14px 16px;
+  }
+  .action-stat .num { font-size: 28px; font-weight: 800; line-height: 1; }
+  .action-stat .lbl { font-size: 11.5px; color: var(--gray-600); margin-top: 4px; font-weight: 500; }
+  .action-stat .count { font-size: 10.5px; color: var(--gray-400); margin-top: 3px; font-weight: 600; }
+
+  /* ─── Analysis section dividers (Monthly Report: Overview / Team Performance / Overdue / ...) ─── */
+  .analysis-section {
+    font-size: 13.5px; font-weight: 800; color: var(--gray-800);
+    margin: 4px 0 12px;
+  }
+  .section-note { font-size: 11px; color: var(--gray-400); margin: -6px 0 12px; font-style: italic; }
+  [id^="sec-"] { scroll-margin-top: var(--scroll-offset, 130px); }
+  /* Section-1 "Overview" only: ~1.5x its card/row gaps for breathing room, scoped via id
+     selectors (#sec-overview / #overviewRowB are both unique to this section) so the shared
+     .analysis-section rule stays untouched for every other section/page that reuses it. */
+  #sec-overview.analysis-section { margin-bottom: 18px; }
+  /* Row B "ปริมาณงาน": daily volume / channel share, 60/40 — fr units (not %) so `gap` doesn't
+     overflow the row. Directly follows the KPI row now (Row A was removed entirely). */
+  #overviewRowB {
+    display: grid; grid-template-columns: 60fr 40fr; gap: 18px; margin-bottom: 16px;
+  }
+
+  /* ─── Anchor Nav + Scroll Spy (Monthly Report) ─── */
+  .anchor-nav {
+    position: sticky; z-index: 45; display: flex; gap: 4px;
+    background: var(--white); border: 1px solid var(--gray-200); border-radius: 10px;
+    padding: 5px; margin-bottom: 16px; width: fit-content; box-shadow: var(--shadow-sm);
+  }
+  .anchor-link {
+    padding: 6px 14px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--gray-600);
+    text-decoration: none; cursor: pointer; transition: background 0.15s, color 0.15s; white-space: nowrap;
+  }
+  .anchor-link:hover { background: var(--gray-50); }
+  .anchor-link.active { background: var(--pink-pale); color: var(--pink); }
+
+  /* ─── Collapsible Top Menu — single source of truth, independent of sidebar-collapsed ───
+     One state: body.topnav-collapsed, toggled only by toggleTopNav() (JS). Exactly the 1 rule
+     below keys off it. This state controls .filter-bar ONLY — it used to also shrink .topnav's
+     height and hide .module-tabs/.role-pills-label/.role-pill-group, but that coupled the "Top
+     Menu" button to the top tab nav and avatar group, which must always render regardless of
+     either collapse state. Removed that coupling entirely rather than patch it: .module-tabs and
+     .role-pills have zero rule anywhere in this stylesheet keyed off body.topnav-collapsed now,
+     same as they have zero rule keyed off body.sidebar-collapsed (see that block above). */
+  .topnav-collapse-btn {
+    width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--gray-200);
+    background: var(--white); color: var(--gray-500); cursor: pointer; font-size: 10px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .topnav-collapse-btn:hover { border-color: var(--pink-light); color: var(--pink); }
+  body.topnav-collapsed .filter-bar { display: none; }
+  .action-stat.total .num { color: var(--blue); }
+  .action-stat.overdue { background: var(--red-light); border-color: transparent; }
+  .action-stat.overdue .num { color: var(--red); }
+  .action-stat.overdue .lbl { color: #8C2E2E; }
+  .action-stat.atrisk { background: var(--amber-light); border-color: transparent; }
+  .action-stat.atrisk .num { color: var(--amber); }
+  .action-stat.atrisk .lbl { color: #7A5A1F; }
+  /* Card 2 "เกิน SLA" (64 = 23+41) — warm orange, between .overdue's red and .atrisk's amber
+     (it's the union of both), but not as dark as .overdue since it's the broader, less urgent set. */
+  .action-stat.duerisk { background: #F3E0CC; border-color: transparent; }
+  .action-stat.duerisk .num { color: #B8631F; }
+  .action-stat.duerisk .lbl { color: #8A4A17; }
+  /* Card 5 "ยังมีเวลาเหลือ" (51) — green "safe" tone, deliberately far from the red/amber/orange
+     warning tones above so it reads as "no action needed" at a glance. */
+  .action-stat.safe { background: var(--green-light); border-color: transparent; }
+  .action-stat.safe .num { color: var(--green); }
+  .action-stat.safe .lbl { color: #2E5A38; }
+  /* Shipping Calendar (Warehouse's Operation Dashboard) */
+  .ship-cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 4px; }
+  .ship-cal-dow div { text-align: center; font-size: 9px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; }
+  .ship-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .ship-cal-cell {
+    height: 54px; border: 1px solid var(--gray-100); border-radius: 6px; background: var(--white);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    cursor: pointer; font-family: inherit; padding: 1px; transition: box-shadow 0.15s;
+  }
+  .ship-cal-cell:hover { box-shadow: var(--shadow-sm); }
+  .ship-cal-cell.empty { border: none; background: transparent; cursor: default; }
+  .ship-cal-cell.is-today { border-color: var(--pink); border-width: 2px; }
+  .ship-cal-cell.is-selected { outline: 2px solid var(--pink); outline-offset: -2px; }
+  .ship-cal-daynum { font-size: 10px; font-weight: 600; color: var(--gray-500); }
+  .ship-cal-cell.overdue { background: var(--red-light); }
+  .ship-cal-cell.overdue .ship-cal-daynum { color: #8C2E2E; }
+  .ship-cal-cell.today { background: var(--amber-light); }
+  .ship-cal-cell.today .ship-cal-daynum { color: #7A5A1F; }
+  .ship-cal-cell.upcoming { background: var(--green-light); }
+  .ship-cal-cell.upcoming .ship-cal-daynum { color: #2E6B3E; }
+  .ship-cal-count { font-size: 10.5px; font-weight: 800; color: var(--gray-700); }
+  .ship-cal-cell.overdue .ship-cal-count { color: var(--red); }
+  .ship-cal-cell.upcoming .ship-cal-count { color: var(--green); }
+  @media (max-width: 560px) { .ship-cal-cell { height: 42px; } .ship-cal-daynum { font-size: 9px; } .ship-cal-count { font-size: 9px; } }
+  @media (max-width: 880px) { .action-stats { grid-template-columns: 1fr; } }
+
   /* PIPELINE */
   .pipeline-row { display: flex; gap: 0; margin-bottom: 12px; border-radius: 8px; overflow: hidden; }
   .pipeline-seg {
@@ -256,12 +385,6 @@
   .chart-grid-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
 
   /* ─── Team Performance module ─── */
-  .gauge-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
-  .gauge-card {
-    background: var(--white); border: 1px solid var(--gray-100); border-radius: var(--radius);
-    padding: 16px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column;
-    align-items: center; text-align: center; gap: 8px;
-  }
   .gauge-team-name { font-size: 12.5px; font-weight: 700; color: var(--gray-700); }
   .gauge-ring { width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
   .gauge-ring-inner { width: 70px; height: 70px; border-radius: 50%; background: var(--white); display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -274,14 +397,23 @@
     padding: 5px 10px; cursor: pointer; white-space: nowrap; font-family: inherit;
   }
   .gauge-drill-btn:hover { background: var(--pink-muted); }
-  /* PARTNER LIST */
-  .partner-list { display: flex; flex-direction: column; gap: 8px; }
-  .partner-row { display: flex; align-items: center; gap: 10px; }
-  .partner-name { font-size: 12px; color: var(--gray-700); width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
-  .partner-bar-wrap { flex: 1; background: var(--gray-100); border-radius: 4px; height: 8px; }
-  .partner-bar { height: 8px; border-radius: 4px; background: var(--pink); }
-  .partner-count { font-size: 11px; font-weight: 700; color: var(--gray-600); width: 28px; text-align: right; }
-  .partner-pct { font-size: 10px; color: var(--gray-400); width: 32px; text-align: right; }
+  /* Unified table's "การดำเนินการ" (Action) column — same pink tone as .gauge-drill-btn, sized
+     compact so the button fits the row without growing it. */
+  .action-link-btn {
+    font-size: 10.5px; font-weight: 600; color: var(--pink);
+    background: var(--pink-pale); border: 1px solid var(--pink-muted); border-radius: 5px;
+    padding: 3px 8px; cursor: pointer; white-space: nowrap; font-family: inherit;
+  }
+  .action-link-btn:not(:disabled):hover { background: var(--pink-muted); }
+  .action-link-btn:disabled {
+    background: var(--gray-100); color: var(--gray-400); border-color: var(--gray-200);
+    cursor: not-allowed; opacity: 0.85;
+  }
+  /* Brief pulse on the sidebar item an Action button points to — this prototype has no real
+     Sales Order page to navigate to, so this simulates "this is where it would take you"
+     without faking a full page change (which would leave the sidebar's active item pointing
+     somewhere the visible content doesn't match). */
+  .sidebar-item.flash-highlight { background: var(--pink-pale); color: var(--pink); transition: background 0.3s, color 0.3s; }
   /* LEGEND */
   .legend-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
   .legend-item { display: flex; align-items: center; gap: 8px; }
@@ -301,27 +433,16 @@
   tbody tr { border-bottom: 1px solid var(--gray-100); transition: background 0.1s; }
   tbody tr:hover { background: var(--gray-50); }
   tbody td { padding: 8px 10px; font-size: 12px; color: var(--gray-700); }
-  /* Team Analysis table — column divider lines so numbers under each header stay unambiguous, especially in the expanded drill-down view */
+  /* team-analysis-table — shared dense-table look (column divider lines) used by the Overdue-by-
+     team table and the team drilldown modal table. */
   .team-analysis-table th, .team-analysis-table td { border-right: 1.5px solid var(--gray-200); }
   .team-analysis-table th:last-child, .team-analysis-table td:last-child { border-right: none; }
-  .team-analysis-table th:nth-child(4), .team-analysis-table td:nth-child(4),
-  .team-analysis-table th:nth-child(5), .team-analysis-table td:nth-child(5) { text-align: right; }
-  .team-analysis-table th:nth-child(6), .team-analysis-table td:nth-child(6) { text-align: left; }
   .badge-stage { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 10.5px; font-weight: 600; }
   .badge-pending { background: var(--amber-light); color: #7A5A1F; }
   .badge-overdue { background: var(--red-light); color: #8C2E2E; }
   .badge-ok { background: var(--green-light); color: #2E5A38; }
   .badge-cancelled { background: #E9E7E1; color: #5C5A56; }
-  .time-over { color: var(--red); font-weight: 700; }
   .time-ok { color: var(--green); font-weight: 600; }
-  /* SLA STAGE BREACH SUMMARY */
-  .sla-breach-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 12px; }
-  .sla-breach-card {
-    border: 1px solid var(--gray-200); border-radius: 8px; padding: 12px 14px;
-    background: var(--gray-50); text-align: center;
-  }
-  .sla-breach-num { font-size: 26px; font-weight: 800; line-height: 1.1; }
-  .sla-breach-label { font-size: 11px; color: var(--gray-500); margin-top: 4px; }
   /* UNIFIED TABLE */
   .tbl-filter-bar {
     display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;
@@ -377,8 +498,6 @@
   /* NOTE: intentionally no overflow-x:hidden here — setting it on html/body pairs overflow-y
      to an implicit "auto", which breaks position:sticky on .topnav/.filter-bar further down. */
   html, body { max-width: 100%; }
-  /* Sidebar toggle sits at left:8px whenever collapsed (any viewport width) — keep title clear of it. */
-  body.sidebar-collapsed .topnav-left { padding-left: 34px; }
   @media (max-width: 880px) {
     .main { margin-left: 0 !important; }
     .sidebar { box-shadow: 4px 0 20px rgba(11,11,11,.12); }
@@ -389,13 +508,15 @@
     .topnav-left { flex-wrap: wrap; gap: 8px 12px; }
     .content { padding: 14px 12px; }
     .filter-bar { padding: 10px 12px; position: static; }
+    .anchor-nav { position: static; width: 100%; overflow-x: auto; }
     .kpi-row { grid-template-columns: repeat(3, 1fr); }
     .chart-grid, .chart-grid-3, .chart-grid-3col { grid-template-columns: 1fr; }
-    .gauge-grid { grid-template-columns: repeat(2, 1fr); }
+    #overviewRowB { grid-template-columns: 1fr; }
+    #teamPerfCardsRow { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 560px) {
     .kpi-row { grid-template-columns: repeat(2, 1fr); }
-    .gauge-grid { grid-template-columns: 1fr; }
+    #teamPerfCardsRow { grid-template-columns: 1fr; }
     .user-name, .user-role { display: none; }
     .user-chip { padding: 4px; }
   }
@@ -427,7 +548,7 @@
   <div class="sidebar-section">
     <div class="sidebar-label">Sales</div>
     <div class="sidebar-item"><span class="icon">➕</span> Order Entry</div>
-    <div class="sidebar-item"><span class="icon">📄</span> Sales Order</div>
+    <div class="sidebar-item" id="sidebarSalesOrder"><span class="icon">📄</span> Sales Order</div>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-label">System Tool</div>
@@ -444,19 +565,25 @@
     <div class="topnav-left">
       <span class="topnav-title">SLA Dashboard</span>
       <div class="module-tabs">
-        <button class="module-tab active" id="tab-overview" onclick="switchModule('overview')">Overview</button>
-        <button class="module-tab" id="tab-teamperf" onclick="switchModule('teamperf')">Team Performance</button>
-        <button class="module-tab" id="tab-breach" onclick="switchModule('breach')">SLA Breach</button>
-        <button class="module-tab" id="tab-cancellation" onclick="switchModule('cancellation')">SLA Cancellation</button>
-        <button class="module-tab" id="tab-untracked" onclick="switchModule('untracked')">Out-of-SLA Orders</button>
+        <button class="module-tab active" id="tab-inprogress" onclick="switchModule('inprogress')">Operations</button>
+        <button class="module-tab" id="tab-report" onclick="switchModule('report')">Performance</button>
       </div>
     </div>
-    <div class="user-chip">
-      <div class="user-avatar">JL</div>
-      <div>
-        <div class="user-name">James LOMT</div>
-        <div class="user-role">Global Admin</div>
+    <div class="topnav-right">
+      <!-- Demo role switcher — persistent pills, always visible (no click-to-reveal). Client-side
+           only, no real auth. Lets you preview how Operation Dashboard's team-lock differs per role
+           (see DASHBOARD_DUE_DATE_ROLE_SPEC.md §5-6). -->
+      <div class="role-pills">
+        <div class="role-pills-label"><span id="userName">James LOMT</span> · <span class="sub" id="userRole">Global Admin</span></div>
+        <div class="role-pill-group">
+          <button class="role-pill active" data-role="globaladmin" onclick="switchRole('globaladmin')" title="James LOMT — Global Admin">GA</button>
+          <button class="role-pill" data-role="adminmt" onclick="switchRole('adminmt')" title="สมชาย ใจดี — Admin MT">AM</button>
+          <button class="role-pill" data-role="admintt" onclick="switchRole('admintt')" title="นงลักษณ์ พันธ์ดี — Admin TT">AT</button>
+          <button class="role-pill" data-role="account" onclick="switchRole('account')" title="อภิชาติ ศรีสุข — Account">AC</button>
+          <button class="role-pill" data-role="warehouse" onclick="switchRole('warehouse')" title="วิชัย คลังสินค้า — Warehouse">WH</button>
+        </div>
       </div>
+      <button class="topnav-collapse-btn" id="topNavCollapseBtn" onclick="toggleTopNav()" title="พับ/ขยาย Top Menu">▼</button>
     </div>
   </nav>
 
@@ -486,7 +613,7 @@
         <div class="chip chip-trade" id="chip-tt" onclick="setChannel('tt')">TT</div>
       </div>
       <div class="divider-v"></div>
-      <div class="filter-group">
+      <div class="filter-group" id="teamFilterGroup">
         <span class="filter-label">ทีม:</span>
         <select class="team-select" id="teamFilter" onchange="setTeam(this.value)">
           <option value="all">ทั้งหมด</option>
@@ -498,9 +625,165 @@
           <option value="Warehouse">Warehouse</option>
         </select>
       </div>
+      <!-- Shown instead of the ทีม dropdown when the current avatar role is locked to one team
+           (see switchRole/ROLE_PROFILES) — GA keeps the normal unlocked dropdown above. -->
+      <div class="filter-group" id="teamLockedIndicator" style="display:none;">
+        <span class="filter-label">ทีม:</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--gray-700);" id="teamLockedName"></span>
+        <span style="font-size:12px;">🔒</span>
+      </div>
     </div>
 
-    <div id="module-overview">
+    <div id="module-inprogress">
+
+    <!-- ACTION STATS -->
+    <div class="action-stats">
+      <div class="action-stat total">
+        <div class="num" id="inprog-total-count">—</div>
+        <div class="lbl">รายการที่ยังดำเนินการอยู่ (In-Progress)</div>
+        <div class="count">&nbsp;</div>
+      </div>
+      <div class="action-stat duerisk">
+        <div class="num" id="inprog-slabreach-count">—</div>
+        <div class="lbl">รายการที่เกิน SLA</div>
+        <div class="count">&nbsp;</div>
+      </div>
+      <div class="action-stat overdue">
+        <div class="num" id="inprog-overdue-pct">—</div>
+        <div class="lbl">รายการที่เกิน Due Date แล้ว</div>
+        <div class="count">&nbsp;</div>
+      </div>
+      <div class="action-stat atrisk">
+        <div class="num" id="inprog-atrisk-pct">—</div>
+        <div class="lbl">รายการที่ใกล้ถึง Due Date ใน 2 วัน</div>
+        <div class="count">&nbsp;</div>
+      </div>
+      <div class="action-stat safe">
+        <div class="num" id="inprog-hidden-count">—</div>
+        <div class="lbl">รายการที่เหลือ Due Date มากกว่า 2 วัน</div>
+        <div class="count">&nbsp;</div>
+      </div>
+    </div>
+
+    <!-- WHERE THE BACKLOG CONCENTRATES -->
+    <div class="chart-grid-3col" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">สัดส่วนงานค้างตาม Stage</div>
+          <div class="chart-toolbar" data-chart="chartInProgStage"></div>
+        </div>
+        <div style="display:flex;gap:16px;align-items:center;">
+          <div style="width:160px;height:160px;flex-shrink:0;" id="wrap-chartInProgStage">
+            <canvas id="chartInProgStage"></canvas>
+          </div>
+          <div class="legend-list" id="inProgStageLegend"></div>
+          <div class="chart-table-view" id="table-chartInProgStage" style="display:none;flex:1;"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">เอกสารเกิน SLA คงค้าง แยกตามทีม</div>
+          <div class="chart-toolbar" data-chart="chartInProgTeamRisk"></div>
+        </div>
+        <div class="chart-wrap" id="wrap-chartInProgTeamRisk" style="height:200px;">
+          <canvas id="chartInProgTeamRisk"></canvas>
+          <div class="chart-table-view" id="table-chartInProgTeamRisk" style="display:none"></div>
+        </div>
+      </div>
+      <!-- เกิน Due Date แยกตามช่องทาง — ย้ายมาจากหน้า SLA & Due Date -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">เอกสารเกิน Due Date แยกตามช่องทาง</div>
+          <div class="chart-toolbar" data-chart="chartDueDateByChannel"></div>
+        </div>
+        <div class="chart-wrap" id="wrap-chartDueDateByChannel" style="height:170px;">
+          <canvas id="chartDueDateByChannel"></canvas>
+          <div class="chart-table-view" id="table-chartDueDateByChannel" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shipping Calendar — Warehouse role only (moved from the old Operation Dashboard tab, same
+         markup/logic — renderWarehouseShippingCalendar()). Groups the (locked) Warehouse queue by
+         proxy due date, since Warehouse's real job is scheduling what ships on which day. Sits
+         right above the Due Date table now (moved from between the KPI row and Row 3). -->
+    <div class="card" id="opShippingCalendarCard" style="margin-bottom:16px;display:none;">
+      <div class="card-header">
+        <div class="card-title">ปฏิทินจัดส่ง</div>
+      </div>
+      <div id="opShippingCalendar"></div>
+      <div id="opCalFilterNote" style="display:none;margin-top:10px;font-size:11.5px;color:var(--gray-600);">
+        กำลังกรองเฉพาะวันที่เลือก —
+        <button onclick="clearCalDayFilter()"
+          style="background:none;border:none;color:var(--pink);font-weight:700;cursor:pointer;font-family:inherit;text-decoration:underline;padding:0;">ล้างตัวกรอง</button>
+      </div>
+    </div>
+
+    <!-- UNIFIED TRACKING TABLE — moved here from SLA & Due Date; permanently scoped to In-Progress
+         (no จบ SLA / In-Progress toggle — this table's only home now, so there's nothing to switch) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">ตารางติดตามสถานะเอกสารตาม Due Date</div>
+        <div class="chart-toolbar" data-table="unifiedTable"></div>
+      </div>
+      <div class="tbl-filter-bar">
+        <!-- Due Date filter — only meaningful for In-Progress rows (done docs have no ship urgency) -->
+        <span id="dueDateFilterGroup" style="display:contents">
+          <span style="font-size:11px;color:var(--gray-400);font-weight:600;">Due Date:</span>
+          <button class="tbl-filter-btn active-all" id="tblFilterDueAll" onclick="setDueDateFilter('all')">ทั้งหมด</button>
+          <button class="tbl-filter-btn" id="tblFilterDueOverdue" onclick="setDueDateFilter('overdue')">🔴 เกินกำหนดส่ง</button>
+          <button class="tbl-filter-btn" id="tblFilterDueWithin1" onclick="setDueDateFilter('within1')">🟡 ส่งภายในวันนี้</button>
+          <button class="tbl-filter-btn" id="tblFilterDueWithin2" onclick="setDueDateFilter('within2')">🟠 ส่งภายในพรุ่งนี้</button>
+          <button class="tbl-filter-btn" id="tblFilterDueOver2" onclick="setDueDateFilter('over2')">🟢 ภายใน >2 วัน</button>
+        </span>
+        <span class="tbl-count-badge" id="tblCountBadge" style="display:none">—</span>
+        <span id="tblPageInfo" style="display:none"></span>
+      </div>
+      <div class="table-wrap" id="wrap-unifiedTable">
+        <table id="unifiedTable">
+          <thead>
+            <tr>
+              <th>คู่ค้า</th>
+              <th>เลขที่ SLA</th>
+              <th>เลขที่ SO</th>
+              <th>เลขที่ Inv</th>
+              <th id="thCurrentStage">Stage ปัจจุบัน</th>
+              <th>ทีมรับผิดชอบ</th>
+              <th>รับเมื่อ</th>
+              <th>Due Date</th>
+              <th>Remaining Day</th>
+              <th>หมายเหตุ</th>
+              <th>การดำเนินการ</th>
+            </tr>
+          </thead>
+          <tbody id="unifiedTableBody"></tbody>
+        </table>
+      </div>
+      <!-- PAGINATION -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-100);">
+        <button onclick="changePage(-1)" id="btnPrev"
+          style="padding:5px 14px;border:1px solid var(--gray-200);border-radius:6px;background:var(--white);font-size:12px;cursor:pointer;color:var(--gray-600);">← ก่อนหน้า</button>
+        <span id="pageNumbers" style="font-size:11px;color:var(--gray-500);font-weight:500;"></span>
+        <button onclick="changePage(1)" id="btnNext"
+          style="padding:5px 14px;border:1px solid var(--gray-200);border-radius:6px;background:var(--white);font-size:12px;cursor:pointer;color:var(--gray-600);">ถัดไป →</button>
+      </div>
+    </div>
+
+    </div><!-- /module-inprogress -->
+
+    <div id="module-report" style="display:none">
+
+    <!-- Anchor Nav — sticky, scroll-spied (see initAnchorScrollSpy / updateStickyOffsets) -->
+    <div class="anchor-nav" id="reportAnchorNav">
+      <a class="anchor-link active" data-target="sec-overview" onclick="scrollToSection('sec-overview');return false;">Overview</a>
+      <a class="anchor-link" data-target="sec-teamperf" onclick="scrollToSection('sec-teamperf');return false;">Team Performance</a>
+      <a class="anchor-link" data-target="sec-overdue" onclick="scrollToSection('sec-overdue');return false;">Overdue</a>
+      <a class="anchor-link" data-target="sec-cancellation" onclick="scrollToSection('sec-cancellation');return false;">การยกเลิก SLA</a>
+      <a class="anchor-link" data-target="sec-untracked" onclick="scrollToSection('sec-untracked');return false;">SO ที่ไม่เข้าระบบ SLA</a>
+    </div>
+
+    <!-- SECTION: Overview -->
+    <div class="analysis-section" id="sec-overview">Overview</div>
     <!-- KPI CARDS -->
     <div class="kpi-row">
       <div class="kpi-card">
@@ -508,29 +791,31 @@
         <div class="kpi-sub">รายการ SLA</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-value green" id="kpi-done">—</div>
-        <div class="kpi-sub" id="kpi-done-sub">เสร็จสมบูรณ์</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value blue" id="kpi-inprog">—</div>
-        <div class="kpi-sub" id="kpi-inprog-sub">กำลังดำเนินการ (In-Progress)</div>
+        <div class="kpi-value green" id="kpi-ontime">—</div>
+        <div class="kpi-sub">ตรงเวลา</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-value amber" id="kpi-overdue">—</div>
         <div class="kpi-sub" id="kpi-overdue-sub">เกิน SLA</div>
       </div>
       <div class="kpi-card">
+        <div class="kpi-value red" id="kpi-overdue-duedate">—</div>
+        <div class="kpi-sub">เกิน Due Date แล้ว</div>
+      </div>
+      <div class="kpi-card">
         <div class="kpi-value slate" id="kpi-cancelled">—</div>
         <div class="kpi-sub" id="kpi-cancelled-sub">ถูกยกเลิก SLA ระหว่างทาง</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-value red" id="kpi-rogue">—</div>
+        <div class="kpi-value slate" id="kpi-rogue">—</div>
         <div class="kpi-sub" id="kpi-rogue-sub">ของงาน ไม่เข้าระบบ SLA Tracking</div>
       </div>
     </div>
 
-<!-- ROW: DAILY + DONUT -->
-<div class="chart-grid">
+<!-- ROW B "ปริมาณงาน": DAILY VOLUME / CHANNEL SHARE — 60/40 (daily chart gets more room than the
+     old 45% split so its date-axis labels (2,3,4,...19) have more breathing room) — now the first
+     row after the KPI row, since Row A (Overall + On Time/Due Date pie) was removed entirely. -->
+<div id="overviewRowB">
       <div class="card">
         <div class="card-header">
           <div class="card-title" id="chartDailyTitle">ปริมาณงานรายวัน (รายการ SLA)</div>
@@ -541,46 +826,6 @@
           <div class="chart-table-view" id="table-chartDaily" style="display:none"></div>
         </div>
       </div>
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">สัดส่วน Stage ปัจจุบัน</div>
-          <div class="chart-toolbar" data-chart="chartDonut"></div>
-        </div>
-        <div style="display:flex;gap:16px;align-items:center;">
-          <div style="width:160px;height:160px;flex-shrink:0;" id="wrap-chartDonut">
-            <canvas id="chartDonut"></canvas>
-          </div>
-          <div class="legend-list" id="donutLegend"></div>
-          <div class="chart-table-view" id="table-chartDonut" style="display:none;flex:1;"></div>
-        </div>
-      </div>
-    </div>
-
-<!-- PARTNERS + CHANNEL SHARE -->
-<div class="chart-grid" style="margin-bottom:16px;">
-      <!-- Top Partners (unified list, bars colored by channel) -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">จำนวนงานตามคู่ค้า</div>
-          <div class="chart-toolbar" data-table="partnerList"></div>
-        </div>
-        <div style="display:flex;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:4px;font-size:10.5px;"><div style="width:9px;height:9px;border-radius:2px;background:#3D5A73;"></div>MT มี Inv</div>
-          <div style="display:flex;align-items:center;gap:4px;font-size:10.5px;"><div style="width:9px;height:9px;border-radius:2px;background:#9C7A54;"></div>MT ไม่มี Inv</div>
-          <div style="display:flex;align-items:center;gap:4px;font-size:10.5px;"><div style="width:9px;height:9px;border-radius:2px;background:#6B5573;"></div>TT</div>
-        </div>
-        <div class="partner-list" id="partnerListTT" style="margin-top:4px;"></div>
-        <div style="text-align:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--gray-100);">
-          <button onclick="openPartnerFullList()" id="partnerSeeMoreBtn"
-            style="padding:5px 16px;border:1.5px solid var(--pink);border-radius:20px;background:var(--pink-pale);font-size:11.5px;font-weight:700;cursor:pointer;color:var(--pink);">ดูเพิ่มเติม</button>
-        </div>
-      </div>
-
-      <!-- Hidden host — full partner list, reparented into the fullscreen modal on open -->
-      <div style="display:none;">
-        <div class="partner-list" id="partnerFullListWrap"></div>
-      </div>
-
       <!-- Channel Share Pie -->
       <div class="card">
         <div class="card-header">
@@ -597,56 +842,111 @@
       </div>
     </div>
 
-    <!-- TIME-TO-COMPLETE COMPARISON -->
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">เวลาเฉลี่ยต่อเอกสาร จนจัดส่งสำเร็จ</div>
-        <div class="chart-toolbar" data-chart="chartTTC"></div>
+    <!-- SECTION: Team Performance -->
+    <div class="analysis-section" id="sec-teamperf" style="margin-top:4px;">Team Performance</div>
+
+    <!-- 4 TEAM CARDS — donut % On-time + MoM + drilldown button, plus that team's Stage-breakdown
+         bar chart, one card per team. No group title/toolbar above the row (cut per request) —
+         each card is self-contained. -->
+    <div id="teamPerfCardsRow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px;">
+      <div class="card">
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;" id="gaugeSlot-AdminMT"></div>
+        <hr style="border:none;border-top:1px solid var(--gray-200);margin:14px 0 10px;">
+        <div style="font-size:11.5px;font-weight:700;color:var(--gray-500);margin-bottom:6px;">เกิน SLA แยกตาม Stage</div>
+        <div class="chart-wrap" style="height:150px;"><canvas id="chartTeamStage_AdminMT"></canvas></div>
       </div>
-      <div style="display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap;align-items:center;">
-        <div style="display:flex;align-items:center;gap:4px;font-size:10.5px;"><div style="width:9px;height:9px;border-radius:2px;background:#3D5A73;"></div>MT มี Inv</div>
-        <div style="display:flex;align-items:center;gap:4px;font-size:10.5px;"><div style="width:9px;height:9px;border-radius:2px;background:#9C7A54;"></div>MT ไม่มี Inv</div>
-        <div style="display:flex;align-items:center;gap:4px;font-size:10.5px;"><div style="width:9px;height:9px;border-radius:2px;background:#6B5573;"></div>TT</div>
+      <div class="card">
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;" id="gaugeSlot-AdminTT"></div>
+        <hr style="border:none;border-top:1px solid var(--gray-200);margin:14px 0 10px;">
+        <div style="font-size:11.5px;font-weight:700;color:var(--gray-500);margin-bottom:6px;">เกิน SLA แยกตาม Stage</div>
+        <div class="chart-wrap" style="height:150px;"><canvas id="chartTeamStage_AdminTT"></canvas></div>
       </div>
-      <div class="chart-wrap" id="wrap-chartTTC" style="height:220px;">
-        <canvas id="chartTTC"></canvas>
-        <div class="chart-table-view" id="table-chartTTC" style="display:none"></div>
+      <div class="card">
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;" id="gaugeSlot-Account"></div>
+        <hr style="border:none;border-top:1px solid var(--gray-200);margin:14px 0 10px;">
+        <div style="font-size:11.5px;font-weight:700;color:var(--gray-500);margin-bottom:6px;">เกิน SLA แยกตาม Stage</div>
+        <div class="chart-wrap" style="height:150px;"><canvas id="chartTeamStage_Account"></canvas></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;" id="gaugeSlot-Warehouse"></div>
+        <hr style="border:none;border-top:1px solid var(--gray-200);margin:14px 0 10px;">
+        <div style="font-size:11.5px;font-weight:700;color:var(--gray-500);margin-bottom:6px;">เกิน SLA แยกตาม Stage</div>
+        <div class="chart-wrap" style="height:150px;"><canvas id="chartTeamStage_Warehouse"></canvas></div>
       </div>
     </div>
 
-    </div><!-- /module-overview -->
+    <!-- SECTION: Overdue — its own top-level anchor-nav pill/section now (moved out from under
+         Team Performance), same scroll-to-section pattern as every other section on this page. -->
+    <div class="analysis-section" id="sec-overdue" style="margin-top:4px;">Overdue</div>
 
-    <div id="module-teamperf" style="display:none">
+    <!-- ROW: overdue duration by team + overdue by channel + overdue by duration, 3 equal columns -->
+    <div class="chart-grid-3col" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">จำนวนเอกสารเกิน Due Date แยกตามทีมและระยะเวลา</div>
+          <div class="chart-toolbar" data-chart="chartOverdueDurationByTeam"></div>
+        </div>
+        <div class="chart-wrap" id="wrap-chartOverdueDurationByTeam" style="height:180px;">
+          <canvas id="chartOverdueDurationByTeam"></canvas>
+          <div class="chart-table-view" id="table-chartOverdueDurationByTeam" style="display:none"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">เกิน Due Date แยกตามช่องทาง</div>
+          <div class="chart-toolbar" data-chart="chartOverdueByChannel"></div>
+        </div>
+        <div class="chart-wrap" id="wrap-chartOverdueByChannel" style="height:180px;">
+          <canvas id="chartOverdueByChannel"></canvas>
+          <div class="chart-table-view" id="table-chartOverdueByChannel" style="display:none"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">จำนวนเอกสารเกิน Due Date แยกตามระยะเวลา</div>
+          <div class="chart-toolbar" data-chart="chartOverdueByDuration"></div>
+        </div>
+        <div class="chart-wrap" id="wrap-chartOverdueByDuration" style="height:180px;">
+          <canvas id="chartOverdueByDuration"></canvas>
+          <div class="chart-table-view" id="table-chartOverdueByDuration" style="display:none"></div>
+        </div>
+      </div>
+    </div>
 
-    <!-- OVERALL + 4 TEAM GAUGE CARDS (1x5) -->
-    <div class="gauge-grid" id="gaugeGrid"></div>
-
-    <!-- TEAM SLA ANALYSIS -->
+    <!-- The 23 overdue docs, filterable by team, paginated (5 rows/page) — everything stays on
+         Monthly Report, no cross-page link. -->
     <div class="card">
       <div class="card-header">
-        <div class="card-title">วิเคราะห์ SLA แยกทีม</div>
-        <div class="chart-toolbar" data-table="teamAnalysis"></div>
+        <div class="card-title">รายการเอกสารเกิน Due Date แยกตามทีม</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <select class="team-select" id="overdueTeamFilter" onchange="overdueByTeamPage=1;renderOverdueByTeamTable();">
+            <option value="all">ทั้งหมด</option>
+            <option value="Admin MT">Admin MT</option>
+            <option value="Admin TT">Admin TT</option>
+            <option value="Account">Account</option>
+            <option value="Warehouse">Warehouse</option>
+          </select>
+          <div class="chart-toolbar" data-table="overdueByTeam"></div>
+        </div>
       </div>
-      <div class="table-wrap" id="wrap-teamAnalysis">
+      <div class="table-wrap" id="wrap-overdueByTeamTable">
         <table class="team-analysis-table">
           <thead>
             <tr>
-              <th style="width:110px;">ทีม</th>
-              <th style="width:120px;">ช่องทาง</th>
-              <th>Stage ที่รับผิดชอบ</th>
-              <th>งานที่ดูแล</th>
-              <th>จำนวนเอกสารที่เกิน SLA</th>
-              <th>% ของยอดเกิน SLA รวม</th>
+              <th>คู่ค้า</th><th>เลขที่ SLA</th><th>เลขที่ SO</th><th>เลขที่ Inv</th>
+              <th>Stage ปัจจุบัน</th><th>ทีมรับผิดชอบ</th><th>รับเมื่อ</th><th>Due Date</th>
+              <th>Remaining Day</th><th>หมายเหตุ</th>
             </tr>
           </thead>
-          <tbody id="teamAnalysisBody"></tbody>
+          <tbody id="overdueByTeamBody"></tbody>
         </table>
       </div>
-      <div style="font-size:10.5px;color:var(--gray-400);margin-top:8px;line-height:1.6;">
-        <span style="color:var(--pink);font-weight:600;">▶ คลิกที่ชื่อทีม</span> เพื่อดู Breakdown แยกตามช่องทางและ Stage ·
-        <strong>งานที่ดูแล</strong> = ฐานเอกสารทั้งหมดของเดือนนี้ (292 รายการ) ที่ไหลผ่านทุกทีมในกระบวนการต่อเนื่องกัน ·
-        <strong>จำนวนเอกสารที่เกิน SLA</strong> = ยอดสะสมทั้งเดือนของแต่ละทีม (เอกสารเดียวกันนับซ้ำได้หลายทีมถ้าเกินหลาย stage ผลรวมทั้ง 4 ทีมจึงมากกว่า 115 ซึ่งเป็นยอดเอกสารไม่ซ้ำที่เกินอยู่ตอนนี้ ดูรายละเอียดที่หน้า SLA Breach) ·
-        <strong>%</strong> = จำนวนเกิน SLA ของแถวนั้น ÷ 292 (คืออัตราเกิน SLA ของทีม/ช่องทาง/stage นั้นจริงๆ)
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-100);">
+        <button onclick="overdueByTeamPrevPage()" id="overdueByTeamBtnPrev"
+          style="padding:5px 14px;border:1px solid var(--gray-200);border-radius:6px;background:var(--white);font-size:12px;cursor:pointer;color:var(--gray-600);">← ก่อนหน้า</button>
+        <span id="overdueByTeamPageInfo" style="font-size:11px;color:var(--gray-500);font-weight:500;"></span>
+        <button onclick="overdueByTeamNextPage()" id="overdueByTeamBtnNext"
+          style="padding:5px 14px;border:1px solid var(--gray-200);border-radius:6px;background:var(--white);font-size:12px;cursor:pointer;color:var(--gray-600);">ถัดไป →</button>
       </div>
     </div>
 
@@ -664,117 +964,15 @@
       </div>
     </div>
 
-    </div><!-- /module-teamperf -->
-
-    <div id="module-breach" style="display:none">
-
-<!-- ROW: BREACH OVERVIEW DONUT + STAGE BREACH + SLA BREACH COUNT -->
-<div class="chart-grid-3col" style="margin-bottom:16px;">
-      <!-- ภาพรวมเอกสารเกิน SLA เดือนนี้ (Donut) -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">ภาพรวมเอกสารเกิน SLA เดือนนี้</div>
-          <div class="chart-toolbar" data-chart="chartBreachOverviewDonut"></div>
-        </div>
-        <div style="display:flex;gap:16px;align-items:center;">
-          <div style="width:140px;height:140px;flex-shrink:0;position:relative;" id="wrap-chartBreachOverviewDonut">
-            <canvas id="chartBreachOverviewDonut"></canvas>
-            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;">
-              <div style="font-size:26px;font-weight:800;color:var(--red);line-height:1;" id="breachOverviewDonutCenterNum">—</div>
-              <div style="font-size:9px;color:var(--gray-500);margin-top:3px;text-align:center;">เอกสารเกิน SLA</div>
-            </div>
-          </div>
-          <div class="legend-list" id="breachOverviewDonutLegend"></div>
-          <div class="chart-table-view" id="table-chartBreachOverviewDonut" style="display:none;flex:1;"></div>
-        </div>
-      </div>
-      <!-- Stage ที่เกิน SLA มากสุด -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">Stage ที่เกิน SLA มากที่สุด</div>
-          <div class="chart-toolbar" data-chart="chartStageBreach"></div>
-        </div>
-        <div class="chart-wrap" id="wrap-chartStageBreach" style="height:170px;">
-          <canvas id="chartStageBreach"></canvas>
-          <div id="stageBreachEmpty" style="display:none;font-size:12px;color:var(--green);text-align:center;padding-top:65px;">ไม่มี Stage ที่เกิน SLA</div>
-          <div class="chart-table-view" id="table-chartStageBreach" style="display:none"></div>
-        </div>
-      </div>
-      <!-- SLA Breach Count (1-stage, 2-stage, 3+) -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">จำนวน Stage ที่เกิน SLA ต่อเอกสาร</div>
-          <div class="chart-toolbar" data-chart="chartSlaBreachCount"></div>
-        </div>
-        <div class="chart-wrap" id="wrap-chartSlaBreachCount" style="height:170px;">
-          <canvas id="chartSlaBreachCount"></canvas>
-          <div class="chart-table-view" id="table-chartSlaBreachCount" style="display:none"></div>
-        </div>
-      </div>
-    </div>
-
-<!-- BOTTLENECK -->
-    <div class="card" style="margin-bottom:16px;">
-      <div class="card-header">
-        <div class="card-title">เวลาเฉลี่ยต่อ Stage (ชั่วโมง)</div>
-        <div class="chart-toolbar" data-chart="chartStageTime"></div>
-      </div>
-      <div class="chart-wrap" id="wrap-chartStageTime" style="height:220px;">
-        <canvas id="chartStageTime"></canvas>
-        <div class="chart-table-view" id="table-chartStageTime" style="display:none"></div>
-      </div>
-    </div>
-
-<!-- UNIFIED TRACKING TABLE -->
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">ตารางติดตามสถานะเอกสาร SLA</div>
-        <div class="chart-toolbar" data-table="unifiedTable"></div>
-      </div>
-      <div class="tbl-filter-bar">
-        <button class="tbl-filter-btn" id="tblFilterDone" onclick="setStatusFilter('done')">จบ SLA</button>
-        <button class="tbl-filter-btn active-all" id="tblFilterInprog" onclick="setStatusFilter('inprog')">In-Progress</button>
-        <span class="tbl-count-badge" id="tblCountBadge" style="display:none">—</span>
-        <span id="tblPageInfo" style="display:none"></span>
-      </div>
-      <div class="table-wrap" id="wrap-unifiedTable">
-        <table id="unifiedTable">
-          <thead>
-            <tr>
-              <th>คู่ค้า</th>
-              <th>เลขที่ SLA</th>
-              <th>เลขที่ SO</th>
-              <th>เลขที่ Inv</th>
-              <th id="thCurrentStage">Stage ปัจจุบัน</th>
-              <th>รับเมื่อ</th>
-              <th>เวลาค้าง</th>
-              <th>Stage เกิน SLA</th>
-              <th>หมายเหตุ</th>
-            </tr>
-          </thead>
-          <tbody id="unifiedTableBody"></tbody>
-        </table>
-      </div>
-      <!-- PAGINATION -->
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-100);">
-        <button onclick="changePage(-1)" id="btnPrev"
-          style="padding:5px 14px;border:1px solid var(--gray-200);border-radius:6px;background:var(--white);font-size:12px;cursor:pointer;color:var(--gray-600);">← ก่อนหน้า</button>
-        <span id="pageNumbers" style="font-size:11px;color:var(--gray-500);font-weight:500;"></span>
-        <button onclick="changePage(1)" id="btnNext"
-          style="padding:5px 14px;border:1px solid var(--gray-200);border-radius:6px;background:var(--white);font-size:12px;cursor:pointer;color:var(--gray-600);">ถัดไป →</button>
-      </div>
-    </div>
-
-    </div><!-- /module-breach -->
-
-    <div id="module-cancellation" style="display:none">
+    <!-- SECTION: การยกเลิก SLA -->
+    <div class="analysis-section" id="sec-cancellation" style="margin-top:4px;">การยกเลิก SLA</div>
 
     <!-- ROW: CANCEL OVERVIEW DONUT + CANCEL BY CHANNEL + CANCEL BY STAGE -->
     <div class="chart-grid-3col" style="margin-bottom:16px;">
-      <!-- ภาพรวม SLA ที่ถูกยกเลิกเดือนนี้ (Donut) -->
+      <!-- SLA ที่ถูกยกเลิก (Donut) -->
       <div class="card">
         <div class="card-header">
-          <div class="card-title">ภาพรวม SLA ที่ถูกยกเลิกเดือนนี้</div>
+          <div class="card-title">SLA ที่ถูกยกเลิก</div>
           <div class="chart-toolbar" data-chart="chartCancelOverviewDonut"></div>
         </div>
         <div style="display:flex;gap:16px;align-items:center;">
@@ -816,7 +1014,7 @@
     </div>
 
     <!-- CANCELLED SLA TABLE -->
-    <div class="card">
+    <div class="card" style="margin-bottom:16px;">
       <div class="card-header">
         <div class="card-title">รายการ SLA ที่ถูกยกเลิก</div>
         <div class="chart-toolbar" data-table="cancelledTable"></div>
@@ -852,11 +1050,10 @@
       </div>
     </div>
 
-    </div><!-- /module-cancellation -->
+    <!-- SECTION: SO ที่ไม่เข้าระบบ SLA -->
+    <div class="analysis-section" id="sec-untracked" style="margin-top:4px;">SO ที่ไม่เข้าระบบ SLA</div>
 
-    <div id="module-untracked" style="display:none">
-
-<!-- ROW 1: DONUT + BAR CHART (equal-height chart-grid row) -->
+    <!-- ROW: DONUT + BAR CHART (equal-height chart-grid row) -->
     <div class="chart-grid" style="margin-bottom:16px;">
       <!-- SO ที่ไม่เข้าระบบ SLA Tracking (Donut) -->
       <div class="card">
@@ -889,7 +1086,7 @@
       </div>
     </div>
 
-<!-- ROW 2: SO OUTSIDE SLA TRACKING (full width) -->
+    <!-- SO OUTSIDE SLA TRACKING (full width) -->
     <div class="card">
       <div class="card-header">
         <div class="card-title">รายการ SO ไม่เข้าระบบ SLA</div>
@@ -897,13 +1094,13 @@
       </div>
       <div class="table-wrap" id="wrap-rogueOrders">
         <table>
-          <thead><tr><th>เลขที่ SO</th><th>คู่ค้า</th><th>ช่องทาง</th><th>วันที่สร้าง SO</th></tr></thead>
+          <thead><tr><th>คู่ค้า</th><th>เลขที่ SO</th><th>ช่องทาง</th><th>วันที่สร้าง SO</th></tr></thead>
           <tbody id="rogueOrdersBody"></tbody>
         </table>
       </div>
     </div>
 
-    </div><!-- /module-untracked -->
+    </div><!-- /module-report -->
 
   </div>
 </div>
@@ -957,37 +1154,98 @@
 
 <script>
 // ═══════════════ MODULE TABS ═══════════════
-const MODULES = ['overview', 'teamperf', 'breach', 'cancellation', 'untracked'];
+const MODULES = ['inprogress', 'report'];
 function switchModule(name) {
   MODULES.forEach(m => {
     document.getElementById('module-' + m).style.display = m === name ? '' : 'none';
     document.getElementById('tab-' + m).classList.toggle('active', m === name);
   });
-  if (name === 'teamperf') renderTeamPerf();
+  // render() draws every chart on every tab up front (at page load, before any tab switch, only
+  // 'inprogress' is visible) — a canvas created while its container is display:none gets measured
+  // at 0×0 by Chart.js and never self-corrects later, even once the tab becomes visible and the
+  // container has a real size. Re-running each tab's own chart-render calls here (now that the
+  // container is visible) recreates those canvases against a real measurement, same fix already
+  // in place for Team Performance below — just extended to every tab that has charts.
+  if (name === 'report') {
+    const data = getFilteredData();
+    renderDailyChart(data);
+    renderChannelPie(data);
+    renderCancelByStage(data.concat(MOCK_CANCELLED));
+    renderCancelByChannel(data.concat(MOCK_CANCELLED));
+    // ignoreTeam: MOCK_CANCELLED is a fixed company-wide demo count, not scoped to any one team —
+    // comparing it against a team-filtered "not cancelled" total would understate the total and
+    // skew the split. This donut always reflects the whole company regardless of avatar/team lock.
+    renderCancelOverviewDonut(getFilteredData({ ignoreTeam: true }).concat(MOCK_CANCELLED));
+    renderRogueOrders();
+    renderUntrackedCompare();
+    renderUntrackedDonut();
+    renderTeamPerf(); // Team Performance is Section 2 of Monthly Report
+  }
+  // Anchor Nav only exists (and has a real offsetHeight) once its own tab is visible.
+  if (name === 'report') {
+    setTimeout(() => { updateStickyOffsets(); window.dispatchEvent(new Event('scroll')); }, 0);
+  }
+}
+
+// ═══════════════ DEMO ROLE SWITCHER ═══════════════
+// Client-side only — no real login/session exists yet (see DASHBOARD_DUE_DATE_ROLE_SPEC.md §7 item
+// 4). This previews how Operation Dashboard's team-lock differs per role from §5-6 of that spec.
+// Every role here still sees the full Management Dashboard (all 6 tabs) — per that spec, the four
+// ops roles (Admin MT/TT, Account, Warehouse) were deliberately given the same unrestricted view a
+// Global Admin gets; the one real difference is Operation Dashboard being locked to their own team.
+// Pill abbreviations are role-based (GA/AM/AT/AC/WH), not name-initials — the switcher's job is to
+// preview "what does an Admin MT see", so the role should be legible at a glance, not the fake name.
+const ROLE_PROFILES = {
+  globaladmin: { name: 'James LOMT',        initials: 'GA', role: 'Global Admin', lockedTeam: null },
+  adminmt:     { name: 'สมชาย ใจดี',         initials: 'AM', role: 'Admin MT',     lockedTeam: 'Admin MT' },
+  admintt:     { name: 'นงลักษณ์ พันธ์ดี',   initials: 'AT', role: 'Admin TT',     lockedTeam: 'Admin TT' },
+  account:     { name: 'อภิชาติ ศรีสุข',     initials: 'AC', role: 'Account',      lockedTeam: 'Account' },
+  warehouse:   { name: 'วิชัย คลังสินค้า',   initials: 'WH', role: 'Warehouse',    lockedTeam: 'Warehouse' },
+};
+let currentRole = 'globaladmin';
+
+// GA = preview (unlocked ทีม filter, no extra widgets); AM/AT/AC/WH = role-play that team (ทีม
+// filter locked + hidden, role-scope card + SLA Budget shown, shipping calendar shown for WH only —
+// see renderRoleWidgets()). Reuses the SAME teamFilter/getFilteredData() pipeline every other
+// In Progress widget already reads, rather than a separate lock mechanism.
+function switchRole(roleKey) {
+  currentRole = roleKey;
+  const p = ROLE_PROFILES[roleKey];
+  document.getElementById('userName').textContent = p.name;
+  document.getElementById('userRole').textContent = p.role;
+  document.querySelectorAll('.role-pill').forEach(el => el.classList.toggle('active', el.dataset.role === roleKey));
+
+  teamFilter = p.lockedTeam || 'all';
+  document.getElementById('teamFilter').value = teamFilter;
+  document.getElementById('teamFilterGroup').style.display = p.lockedTeam ? 'none' : '';
+  document.getElementById('teamLockedIndicator').style.display = p.lockedTeam ? '' : 'none';
+  if (p.lockedTeam) document.getElementById('teamLockedName').textContent = p.lockedTeam;
+  opCalDayFilter = null;
+
+  render();
 }
 
 // ═══════════════ CHART TOOLBARS (table view / download / fullscreen) ═══════════════
 const CHART_TITLES = {
   chartDaily: 'ปริมาณงานรายวัน (รายการ SLA)',
-  chartDonut: 'สัดส่วน Stage ปัจจุบัน',
   chartChannelPie: 'สัดส่วนงานตามช่องทาง',
-  chartTTC: 'เวลาเฉลี่ยต่อเอกสาร จนจัดส่งสำเร็จ',
-  chartBreachOverviewDonut: 'ภาพรวมเอกสารเกิน SLA เดือนนี้',
-  chartStageBreach: 'Stage ที่เกิน SLA มากที่สุด',
-  chartSlaBreachCount: 'จำนวน Stage ที่เกิน SLA ต่อเอกสาร',
-  chartStageTime: 'เวลาเฉลี่ยต่อ Stage (ชั่วโมง)',
-  chartCancelOverviewDonut: 'ภาพรวม SLA ที่ถูกยกเลิกเดือนนี้',
+  chartCancelOverviewDonut: 'SLA ที่ถูกยกเลิก',
   chartCancelByStage: 'Stage ที่ถูกยกเลิก แยกตาม Stage',
   chartCancelByChannel: 'SLA ที่ถูกยกเลิก แยกตามช่องทาง',
   chartUntrackedCompare: 'SO ที่ไม่เข้าระบบ SLA Tracking — แยกตาม Channel',
   chartUntrackedDonut: 'SO ที่ไม่เข้าระบบ SLA Tracking',
+  chartInProgStage: 'สัดส่วนงานค้างตาม Stage',
+  chartInProgTeamRisk: 'เอกสารเกิน SLA คงค้าง แยกตามทีม',
+  chartDueDateByChannel: 'เอกสารเกิน Due Date แยกตามช่องทาง',
+  chartOverdueDurationByTeam: 'จำนวนเอกสารเกิน Due Date แยกตามทีมและระยะเวลา',
+  chartOverdueByChannel: 'เกิน Due Date แยกตามช่องทาง',
+  chartOverdueByDuration: 'จำนวนเอกสารเกิน Due Date แยกตามระยะเวลา',
 };
 const TABLE_TOOLBAR_CONFIG = {
-  teamAnalysis: { download: 'downloadTeamAnalysis', wrapId: 'wrap-teamAnalysis', title: 'วิเคราะห์ SLA แยกทีม' },
-  unifiedTable: { download: 'downloadTable', wrapId: 'wrap-unifiedTable', title: 'ตารางติดตามสถานะเอกสาร SLA' },
+  unifiedTable: { download: 'downloadTable', wrapId: 'wrap-unifiedTable', title: 'ตารางติดตามสถานะเอกสารตาม Due Date' },
   cancelledTable: { download: 'downloadCancelledTable', wrapId: 'wrap-cancelledTable', title: 'รายการ SLA ที่ถูกยกเลิก' },
   rogueOrders: { download: 'downloadRogueOrders', wrapId: 'wrap-rogueOrders', title: 'รายการ SO ไม่เข้าระบบ SLA' },
-  partnerList: { download: 'downloadPartnerList', wrapId: 'partnerFullListWrap', title: 'จำนวนงานตามคู่ค้า (ทั้งหมด)' },
+  overdueByTeam: { download: 'downloadOverdueByTeamTable', wrapId: 'wrap-overdueByTeamTable', title: 'รายการเอกสารเกิน Due Date แยกตามทีม' },
 };
 const TOOL_ICON_TABLE =
   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="13" height="11" rx="1.2"/><path d="M1.5 6.5h13M6 2.5v11"/></svg>';
@@ -1016,12 +1274,14 @@ function initChartToolbars() {
 
 // Canvas element id -> key used in the shared `charts` registry object.
 const CHART_REGISTRY_KEY = {
-  chartDaily: 'daily', chartDonut: 'donut', chartChannelPie: 'channelPie', chartTTC: 'ttc',
-  chartBreachOverviewDonut: 'breachOverviewDonut',
-  chartStageBreach: 'stageBreach', chartSlaBreachCount: 'slaBreachCount', chartStageTime: 'stageTime',
+  chartDaily: 'daily', chartChannelPie: 'channelPie',
   chartCancelOverviewDonut: 'cancelOverviewDonut',
   chartCancelByStage: 'cancelByStage', chartCancelByChannel: 'cancelByChannel', chartUntrackedCompare: 'untrackedCompare',
   chartUntrackedDonut: 'untrackedDonut',
+  chartInProgStage: 'inProgStage', chartInProgTeamRisk: 'inProgTeamRisk',
+  chartDueDateByChannel: 'dueDateByChannel',
+  chartOverdueDurationByTeam: 'overdueDurationByTeam', chartOverdueByChannel: 'overdueByChannel',
+  chartOverdueByDuration: 'overdueByDuration',
 };
 function getChartTableData(chartKey) {
   const chart = charts[CHART_REGISTRY_KEY[chartKey]];
@@ -1071,22 +1331,9 @@ function downloadDomTable(tableEl, filename) {
   XLSX.utils.book_append_sheet(wb, ws, 'Data');
   XLSX.writeFile(wb, `${filename}_${new Date().toISOString().slice(0,10)}.xlsx`);
 }
-function downloadTeamAnalysis() {
-  downloadDomTable(document.querySelector('#teamAnalysisBody').closest('table'), 'Team_Analysis');
-}
 function downloadRogueOrders() {
   downloadDomTable(document.querySelector('#rogueOrdersBody').closest('table'), 'Out_of_SLA_Orders');
 }
-function downloadPartnerList() {
-  const headers = ['คู่ค้า', 'จำนวนงาน', '%'];
-  const total = allPartnersSorted.reduce((s,[,n]) => s+n, 0) || 1;
-  const rows = allPartnersSorted.map(([name, n]) => [name, n, Math.round(n/total*100) + '%']);
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Data');
-  XLSX.writeFile(wb, `Top_Partners_${new Date().toISOString().slice(0,10)}.xlsx`);
-}
-
 function downloadChartData(chartKey) {
   const d = getChartTableData(chartKey);
   if (!d || !d.labels.length) return;
@@ -1135,11 +1382,109 @@ function closeChartModal() {
   modalMovedEl = null; modalChartKey = null; modalOriginalParent = null; modalOriginalNextSibling = null;
 }
 
-// ═══════════════ SIDEBAR COLLAPSE ═══════════════
+// ═══════════════ SIDEBAR COLLAPSE — single source of truth ═══════════════
+// This is the ONLY place body.sidebar-collapsed gets set — see the "SIDEBAR COLLAPSE" CSS block
+// near the top of the stylesheet for exactly what that class does and does not touch (module-tabs
+// / role-pills are structurally exempt; that's documented there, not duplicated here).
+// Unified table's Action column points here — no real Sales Order page exists in this prototype,
+// so this scrolls the sidebar item into view and pulses it rather than faking a page change.
+function goToSalesOrder() {
+  const el = document.getElementById('sidebarSalesOrder');
+  if (!el) return;
+  if (document.body.classList.contains('sidebar-collapsed')) toggleSidebar();
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('flash-highlight');
+  setTimeout(() => el.classList.remove('flash-highlight'), 900);
+}
+
 function toggleSidebar() {
   const collapsed = document.body.classList.toggle('sidebar-collapsed');
   document.getElementById('sidebarToggle').textContent = collapsed ? '»' : '«';
   try { localStorage.setItem('sla-sidebar-collapsed', collapsed ? '1' : '0'); } catch(e) {}
+  // No updateStickyOffsets() call here on purpose — this state doesn't change any height that
+  // sticky positioning depends on (only .main's horizontal width), and it no longer touches
+  // .filter-bar at all (see the CSS block above) — that's topnav-collapsed's job now, independent
+  // of this one.
+}
+
+function toggleTopNav() {
+  const collapsed = document.body.classList.toggle('topnav-collapsed');
+  // ▼ = filter bar is showing (click to fold it away) / ▲ = filter bar is folded (click to bring
+  // it back) — was backwards before (showed ▲ while expanded), fixed here.
+  document.getElementById('topNavCollapseBtn').textContent = collapsed ? '▲' : '▼';
+  updateStickyOffsets();
+}
+
+// Anchor Nav lives on Monthly Report only now — kept as a list (rather than hardcoding this one
+// tab everywhere) so a future tab can add its own anchor-nav without touching this helper.
+const ANCHOR_NAV_GROUPS = [
+  { module: 'report', navId: 'reportAnchorNav', sections: ['sec-overview', 'sec-teamperf', 'sec-overdue', 'sec-cancellation', 'sec-untracked'] },
+];
+function activeAnchorGroup() {
+  return ANCHOR_NAV_GROUPS.find(g => document.getElementById('module-' + g.module).style.display !== 'none');
+}
+
+// Keeps .filter-bar / .anchor-nav sticky offsets (and each section's scroll-margin-top) correct
+// regardless of whether the top menu is collapsed — measured live instead of hardcoded, so it stays
+// right even if content wraps onto more lines on a narrow viewport.
+function updateStickyOffsets() {
+  const topnav = document.querySelector('.topnav');
+  const filterBar = document.querySelector('.filter-bar');
+  if (!topnav || !filterBar) return;
+  const topnavH = getComputedStyle(topnav).position === 'sticky' ? topnav.offsetHeight : 0;
+  filterBar.style.top = `${topnavH}px`;
+  let scrollOffset = topnavH + filterBar.offsetHeight + 12;
+  const group = activeAnchorGroup();
+  const anchorNav = group ? document.getElementById(group.navId) : null;
+  if (anchorNav && getComputedStyle(anchorNav).position === 'sticky') {
+    anchorNav.style.top = `${topnavH + filterBar.offsetHeight}px`;
+    scrollOffset += anchorNav.offsetHeight;
+  }
+  document.documentElement.style.setProperty('--scroll-offset', `${scrollOffset}px`);
+}
+window.addEventListener('resize', updateStickyOffsets);
+
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Scroll spy (Monthly Report) — highlights whichever section the scroll position has most recently
+// passed. Plain scroll-position math rather than IntersectionObserver: with one section much
+// taller than the others, an Observer's "isIntersecting" batching made it easy for the tall
+// section to never report leaving, silently pinning the highlight on it — this reads each
+// section's own position on every scroll tick instead, so it can't get stuck.
+function initAnchorScrollSpy() {
+  function updateActive() {
+    const group = activeAnchorGroup();
+    if (!group) return;
+    const sections = group.sections.map(id => document.getElementById(id)).filter(Boolean);
+    const links = document.querySelectorAll(`#${group.navId} .anchor-link`);
+    if (!sections.length || !links.length) return;
+    const offset = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--scroll-offset')) || 130) + 8;
+    let current = sections[0].id;
+    sections.forEach(s => { if (s.getBoundingClientRect().top - offset <= 0) current = s.id; });
+    // Near the bottom of the page there isn't enough room left to scroll the last section's own
+    // top past the offset line — without this, the last section could never highlight at all.
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      current = sections[sections.length - 1].id;
+    }
+    links.forEach(l => l.classList.toggle('active', l.dataset.target === current));
+  }
+  // Time-throttled (setTimeout, not requestAnimationFrame): a raw scroll listener can fire dozens
+  // of times per gesture, and each call reads layout (getBoundingClientRect) — left unthrottled
+  // that's needless work on every tick. rAF looked like the natural throttle but ties the callback
+  // to the paint cycle, which browsers suspend for backgrounded/non-visible tabs — that would leave
+  // the whole listener permanently stuck the first time a scroll happens while the tab isn't the
+  // active one. A plain timer has no such dependency.
+  let ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    setTimeout(() => { updateActive(); ticking = false; }, 50);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  updateActive();
 }
 (function restoreSidebarState() {
   let stored = null;
@@ -2141,7 +2486,7 @@ function renderRogueOrders() {
     const channelLabel = channelLabelOf(r);
     const cc = CHANNEL_LABEL_COLORS[channelLabel];
     return `<tr>
-    <td style="font-weight:600">${r.so}</td><td>${r.partner}</td>
+    <td>${r.partner}</td><td style="font-weight:600">${r.so}</td>
     <td><span style="background:${cc.bg};color:${cc.fg};border-radius:4px;padding:2px 7px;font-size:10.5px;font-weight:700;">${channelLabel}</span></td>
     <td style="color:var(--gray-500)">${r.createdDate}</td>
   </tr>`;
@@ -2269,14 +2614,21 @@ const NOW = new Date('2026-08-19T11:41:00');
 const MT_PARTNERS = ['Eveandboy','Watsons','Beautrium','Tsuruha','Konvy','Multy','CJ Express','Lotus','24Shopping (7-11)'];
 const STAGES = [
   {key:'เปิด PO/ Order', short:'เปิด PO / Order',    color:'#5A7A9C'},
-  {key:'Appv PO/Order',  short:'Appv PO / Order',    color:'#7A6B9C'},
+  {key:'Appv PO/Order',  short:'Appv PO / Order',    color:'#3D6FA8'},
   {key:'เปิด SO',        short:'เปิด SO',    color:'#4A8C94'},
-  {key:'Appv SO/Inv',    short:'Appv SO/Inv', color:'#A9782E'},
-  {key:'ส่งเอกสาร',     short:'ส่งเอกสาร', color:'#B2703B'},
+  {key:'Appv SO/Inv',    short:'Appv SO/Inv', color:'#B29234'},
+  {key:'ส่งเอกสาร',     short:'ส่งเอกสาร', color:'#C67C3E'},
   {key:'จัดส่ง',         short:'จัดส่ง',    color:'#8C5468'},
   {key:'จัดส่งสำเร็จ',  short:'สำเร็จ',    color:'#4A8F5C'},
   {key:'ยกเลิก SLA',     short:'ยกเลิก',    color:'#6A6862'},
 ];
+// Single shared stage-identity chip — every "current stage" / "cancelled at stage" badge across
+// both pages renders through this, so a stage's color is the same wherever it appears.
+function stageChip(stage) {
+  const color = STAGES.find(s => s.key === stage)?.color;
+  if (!color) return `<span class="badge-stage" style="background:var(--gray-100);color:var(--gray-500);">${stage || '-'}</span>`;
+  return `<span class="badge-stage" style="background:${color}1A;color:${color};border:1px solid ${color}55;">${stage}</span>`;
+}
 // Stage index order (pipeline position) — ยกเลิก SLA is intentionally NOT in this linear sequence:
 // it's a side-branch terminal state that can happen from any active stage, not a fixed pipeline position.
 const STAGE_ORDER = ['เปิด PO/ Order','Appv PO/Order','เปิด SO','Appv SO/Inv','ส่งเอกสาร','จัดส่ง','จัดส่งสำเร็จ'];
@@ -2292,24 +2644,11 @@ const SLA_LIMITS = {
   'จัดส่งสำเร็จ':  0,
   'ยกเลิก SLA':     0,
 };
-// Avg stage processing time (minutes) — computed from the real 954-row export (mean hours per
-// stage between its recorded start/finish timestamps, clipped at 0 to drop clock-artifact rows).
-// Appv PO/Order and จัดส่ง are the real bottlenecks, both well past their SLA limit.
-const STAGE_AVG_TIMES = {
-  'เปิด PO/ Order': 1822,  // 30.4 ชม. — ส่วนใหญ่ทันที แต่ค่าเฉลี่ยถูกดึงขึ้นจากเคสที่มาถึงนอกเวลาทำการ
-  'Appv PO/Order':  1637,  // 27.3 ชม. — เกิน SLA limit 4 ชม. มาก ← BOTTLENECK #1
-  'เปิด SO':        481,   // 8.0 ชม.  — เกิน SLA limit 0.5 ชม.
-  'Appv SO/Inv':    362,   // 6.0 ชม.  — เกิน SLA limit 1 ชม.
-  'ส่งเอกสาร':     10,    // 0.2 ชม.  — ภายใน SLA limit 2 ชม. (ส่วนใหญ่เสร็จแทบทันที)
-  'จัดส่ง':         1552,  // 25.9 ชม. — เกิน SLA limit 8 ชม. ← BOTTLENECK #2
-  'จัดส่งสำเร็จ':  0,
-  'ยกเลิก SLA':     0,
-};
-
 let currentMonth = '8';
 let currentYear = 2026;
 let channelFilter = 'all';
 let teamFilter = 'all';
+let opCalDayFilter = null; // Shipping Calendar's selected day (Warehouse role only), reset whenever the locked team changes
 let charts = {};
 
 // MT_INV = Modern Trade ที่มี Invoice / MT_NOINV = Modern Trade ไม่มี Invoice / รวมกันคือ MT_PARTNERS ทั้งหมด
@@ -2392,6 +2731,116 @@ function getItemChannelKey(item) {
   return isMTInv(item) ? 'mtinv' : isMTNoInv(item) ? 'mtnoinv' : 'tt';
 }
 
+// ═══════════════ TEAM BADGE ═══════════════
+// ทีมรับผิดชอบ badge — reuses getTeam()'s existing stage→team mapping (see its own comment above)
+// and TEAM_ACCENTS' existing per-team color (defined below, alongside TEAMS) so the badge always
+// matches how that team is colored everywhere else in the dashboard.
+function teamBadgeCell(item) {
+  const team = getTeam(item);
+  if (!team) return '<td><span style="color:var(--gray-300)">-</span></td>';
+  const accent = TEAM_ACCENTS[team] || '#898781';
+  return `<td><span class="badge-stage" style="min-width:64px;white-space:nowrap;text-align:center;background:${accent}1A;color:${accent};border:1px solid ${accent}55;">${team}</span></td>`;
+}
+
+// (proxy) due date, as YYYY-MM-DD — same NOW + remainingMin math the unified tracking table's own
+// Due Date column already uses, so a document's calendar day always matches its Due Date elsewhere.
+function dueDateKey(remainingMin) {
+  const dt = new Date(NOW.getTime() + remainingMin * 60000);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+
+// Shipping Calendar — Warehouse's real job is scheduling what ships on which day, not chasing a
+// flat backlog list the way the other teams do. Groups the team's own in-progress queue by (proxy)
+// due date and renders a month grid for whichever month/year the shared filter bar has selected.
+function renderWarehouseShippingCalendar(withUrgency) {
+  const countsByDate = {};
+  withUrgency.forEach(d => {
+    const key = dueDateKey(d.remainingMin);
+    countsByDate[key] = (countsByDate[key] || 0) + 1;
+  });
+
+  const year = +currentYear, month = +currentMonth;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const startWeekday = new Date(year, month - 1, 1).getDay(); // 0 = Sun
+  const todayKey = dueDateKey(0);
+  // Clear a stale selection (e.g. left over from a different month) rather than filter to nothing.
+  if (opCalDayFilter && !countsByDate[opCalDayFilter]) opCalDayFilter = null;
+
+  const cells = [];
+  for (let i = 0; i < startWeekday; i++) cells.push(null);
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    cells.push({ day, key, count: countsByDate[key] || 0 });
+  }
+
+  const dowLabels = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+  let html = '<div class="ship-cal-dow">' + dowLabels.map(d => `<div>${d}</div>`).join('') + '</div>';
+  html += '<div class="ship-cal-grid">';
+  cells.forEach(c => {
+    if (!c) { html += '<div class="ship-cal-cell empty"></div>'; return; }
+    const isToday = c.key === todayKey;
+    const isPast = c.key < todayKey;
+    const sevCls = c.count === 0 ? '' : isPast ? 'overdue' : isToday ? 'today' : 'upcoming';
+    const selCls = opCalDayFilter === c.key ? ' is-selected' : '';
+    const clickable = c.count > 0;
+    html += `<button class="ship-cal-cell ${sevCls}${isToday ? ' is-today' : ''}${selCls}"
+        ${clickable ? `onclick="selectCalDay('${c.key}')"` : 'style="cursor:default;"'}
+        title="${c.count} รายการกำหนดส่ง">
+        <div class="ship-cal-daynum">${c.day}</div>
+        ${c.count ? `<div class="ship-cal-count">${c.count}</div>` : ''}
+      </button>`;
+  });
+  html += '</div>';
+  document.getElementById('opShippingCalendar').innerHTML = html;
+}
+
+// Clicking a calendar day filters the Due Date table (getFilteredItems) to that same day, linked
+// via dueDateKey() on the row's own Due Date field — clicking the same day again clears it.
+function selectCalDay(key) {
+  opCalDayFilter = (opCalDayFilter === key ? null : key);
+  currentPage = 1;
+  renderRoleWidgets();
+  renderUnifiedTableBody();
+}
+function clearCalDayFilter() {
+  opCalDayFilter = null;
+  currentPage = 1;
+  renderRoleWidgets();
+  renderUnifiedTableBody();
+}
+
+// Role-locked widgets (shipping calendar, SLA Budget) — merged in from the old Operation Dashboard
+// tab. Both key off teamFilter/ROLE_PROFILES[currentRole].lockedTeam directly, so they stay in
+// sync with the same team-scoping every other In Progress widget uses.
+function renderRoleWidgets() {
+  const lockedTeam = ROLE_PROFILES[currentRole].lockedTeam;
+
+  const calCard = document.getElementById('opShippingCalendarCard');
+  if (!lockedTeam) {
+    calCard.style.display = 'none';
+    opCalDayFilter = null;
+    document.getElementById('opCalFilterNote').style.display = 'none';
+    return;
+  }
+
+  if (lockedTeam === 'Warehouse') {
+    calCard.style.display = '';
+    const monthStr = `${currentYear}-${String(currentMonth).padStart(2,'0')}`;
+    const teamData = RAW.filter(d => d.received.slice(0,7) === monthStr && getTeam(d) === lockedTeam);
+    const inProgress = teamData.filter(d => d.stage !== 'จัดส่งสำเร็จ' && d.stage !== CANCELLED_STAGE);
+    const withUrgency = inProgress.map(d => {
+      const limit = SLA_LIMITS[d.stage] || 240;
+      const remainingMin = limit - hoursElapsed(d.received) * 60;
+      return { ...d, urgency: getUrgency(d), remainingMin };
+    });
+    renderWarehouseShippingCalendar(withUrgency);
+  } else {
+    calCard.style.display = 'none';
+    opCalDayFilter = null;
+  }
+  document.getElementById('opCalFilterNote').style.display = opCalDayFilter ? '' : 'none';
+}
+
 // Count how many stages are "breached" for a document
 // Logic: for each stage up to and including current stage, check if total elapsed > cumulative SLA budget
 function breachedStagesList(item) {
@@ -2430,14 +2879,31 @@ function isOverdue(item) {
   return h * 60 > limit;
 }
 
-function getFilteredData() {
+// "At risk" — early-warning tier for the In Progress tab: not overdue yet, but has already used up
+// most of its stage's SLA budget. isOverdue alone only flags a problem after it's too late to
+// prevent; this catches it while it's still preventable.
+const AT_RISK_THRESHOLD = 0.7; // 70% of the stage's time budget used = enter the at-risk zone
+function getUrgency(item) {
+  if (item.stage === 'จัดส่งสำเร็จ' || item.stage === CANCELLED_STAGE) return 'done';
+  const limit = SLA_LIMITS[item.stage] || 240;
+  if (!limit) return 'ok';
+  const elapsedMin = hoursElapsed(item.received) * 60;
+  if (elapsedMin > limit) return 'overdue';
+  if (elapsedMin >= limit * AT_RISK_THRESHOLD) return 'atrisk';
+  return 'ok';
+}
+
+function getFilteredData(opts = {}) {
   let data = [...RAW];
   const monthStr = `${currentYear}-${String(currentMonth).padStart(2,'0')}`;
   data = data.filter(d => d.received.slice(0,7) === monthStr);
   if (channelFilter === 'mtinv') data = data.filter(isMTInv);
   else if (channelFilter === 'mtnoinv') data = data.filter(isMTNoInv);
   else if (channelFilter === 'tt') data = data.filter(isTT);
-  if (teamFilter !== 'all') data = data.filter(d => getTeam(d) === teamFilter);
+  // opts.ignoreTeam — month/channel still apply, team-scope doesn't. Used by the "เอกสารเกิน SLA
+  // คงค้าง แยกตามทีม" bar (In Progress), which must always show every team's bar for context and
+  // just highlight the selected one, rather than collapse down to a single bar.
+  if (!opts.ignoreTeam && teamFilter !== 'all') data = data.filter(d => getTeam(d) === teamFilter);
   return data;
 }
 
@@ -2451,16 +2917,18 @@ function render() {
   const data = getFilteredData();
   const total = data.length;
 
-  const done      = data.filter(d => d.stage === 'จัดส่งสำเร็จ').length;
-  const inprog    = data.filter(d => d.stage !== 'จัดส่งสำเร็จ' && d.stage !== CANCELLED_STAGE).length;
   const overdue   = data.filter(isOverdue).length;
 
   // Percentages are the headline number on every card except the raw total (card 1) and the
   // untracked-orders card (which uses a fixed 1-decimal % — see below).
   document.getElementById('kpi-total').textContent   = total;
-  document.getElementById('kpi-done').textContent    = `${total ? Math.round(done/total*100) : 0}%`;
-  document.getElementById('kpi-inprog').textContent  = `${total ? Math.round(inprog/total*100) : 0}%`;
   document.getElementById('kpi-overdue').textContent = `${total ? Math.round(overdue/total*100) : 0}%`;
+  // "เกิน Due Date แล้ว" / "ตรงเวลา" — same proxy split (overdueList from computeDueDateStats) that
+  // drives In Progress's "23" card, so the two pages always agree; ÷ this page's own 292 total.
+  const { overdueList: monthlyDueDateOverdueList } = computeDueDateStats(data);
+  const dueDateOverdueN = monthlyDueDateOverdueList.length;
+  document.getElementById('kpi-overdue-duedate').textContent = `${total ? Math.round(dueDateOverdueN/total*100) : 0}%`;
+  document.getElementById('kpi-ontime').textContent = `${total ? Math.round((total-dueDateOverdueN)/total*100) : 0}%`;
   // Same basis as SLA Cancellation's "ภาพรวม SLA ที่ถูกยกเลิกเดือนนี้" donut: cancelled ÷ (this
   // month's total + cancelled) — real RAW has 0 cancelled docs, MOCK_CANCELLED supplies the demo 6 —
   // so the two pages always agree and move together when the month/year filter changes.
@@ -2471,28 +2939,145 @@ function render() {
   const rogueShare = ROGUE_ORDERS_DEMO.length / (total + ROGUE_ORDERS_DEMO.length) * 100;
   document.getElementById('kpi-rogue').textContent = `${rogueShare.toFixed(1)}%`;
 
-  renderStageBreachSummary(data);
-  renderBreachOverviewDonut(data);
+  renderInProgress(data);
+  renderRoleWidgets();
+  renderDueDateBreach(data);
   renderCancelByStage(data.concat(MOCK_CANCELLED));
   renderCancelByChannel(data.concat(MOCK_CANCELLED));
-  renderCancelOverviewDonut(data.concat(MOCK_CANCELLED));
-  renderSlaBreachCount(data);
+  // ignoreTeam: MOCK_CANCELLED is a fixed company-wide demo count, not scoped to any one team —
+  // comparing it against a team-filtered "not cancelled" total would understate the total and
+  // skew the split. This donut always reflects the whole company regardless of avatar/team lock.
+  renderCancelOverviewDonut(getFilteredData({ ignoreTeam: true }).concat(MOCK_CANCELLED));
   renderDailyChart(data);
-  renderDonut(data);
-  renderStageTime();
-  renderPartners(data);
-  renderTeamAnalysis(data);
+  renderChannelPie(data);
   renderUnifiedTable(data);
   renderCancelledTable(data.concat(MOCK_CANCELLED));
-  renderTTC();
   renderRogueOrders();
   renderUntrackedCompare();
   renderUntrackedDonut();
 }
 
+// ═══════════════ DUE DATE (proxy) — shared by In Progress + Monthly Report's Overdue section ═══════════════
+// UI labels these "Due Date" (เกิน/ใกล้ถึง Due Date), matching the customer-facing ship-date framing
+// explored for the CEO view — but the real per-order dueShipDate field doesn't exist in this data
+// source yet (see DASHBOARD_DUE_DATE_ROLE_SPEC.md §7). Until that field lands, this proxies off the
+// internal-stage urgency data (getUrgency), shared by In Progress's action-stats AND Monthly
+// Report's Overdue section so both always report the same counts.
+const DUE_DATE_OVERDUE_PCT_MOCK = 20; // % of in-progress treated as "เกิน Due Date แล้ว" (mock)
+const DUE_DATE_URGENT_WINDOW_MIN = 2 * 24 * 60; // "ใกล้ถึง Due Date ใน 2 วัน" window
+function computeDueDateStats(data) {
+  const inProgress = data.filter(d => d.stage !== 'จัดส่งสำเร็จ' && d.stage !== CANCELLED_STAGE);
+  const withUrgency = inProgress.map(d => {
+    const limit = SLA_LIMITS[d.stage] || 240;
+    const remainingMin = limit - hoursElapsed(d.received) * 60; // negative = already over by that much
+    return { ...d, urgency: getUrgency(d), remainingMin };
+  });
+  const total = inProgress.length;
+  // "เกิน Due Date แล้ว" — a plain overdue-by-internal-SLA count would read ~100% (SLA_LIMITS ต่อ
+  // stage สั้นเกินไปเทียบกับข้อมูล demo), ไม่สมเหตุสมผลเมื่อวางคู่กับจำนวนรวม จึงสมมติไว้ที่ 20%
+  // ชั่วคราว — เลือกเอกสารที่เกิน SLA ภายในหนักที่สุด N รายการมาแทน (ยัง traceable ไปที่เอกสารจริง
+  // ได้ ต่างจากเปอร์เซ็นต์เปล่าๆ) จนกว่าจะมีข้อมูล dueShipDate จริงมาแทนที่ตัวแทน (proxy) นี้ — TODO
+  const mostOverdue = withUrgency.filter(d => d.urgency === 'overdue').sort((a,b) => a.remainingMin - b.remainingMin);
+  const overdueCount = Math.round(total * DUE_DATE_OVERDUE_PCT_MOCK / 100);
+  const overdueList = mostOverdue.slice(0, overdueCount);
+  // "ใกล้ถึง Due Date ใน 2 วัน" — not-yet-over items closing in on their stage's own budget
+  // (getUrgency 'atrisk'), PLUS items that only just tipped over within the last 2 days. Stage
+  // budgets here top out at 8 ชม. (จัดส่ง), so a plain "not yet overdue" bucket is almost always
+  // empty in practice — this widens the lens to "still fresh enough to fix within 1-2 วัน".
+  const warnList = withUrgency
+    .filter(d => d.urgency === 'atrisk' || (d.urgency === 'overdue' && d.remainingMin >= -DUE_DATE_URGENT_WINDOW_MIN))
+    .sort((a,b) => a.remainingMin - b.remainingMin);
+  // "เกิน SLA แต่ยังไม่กระทบ Due Date" — must be built from mostOverdue (real SLA-overdue docs only),
+  // NOT from `total` (all in-progress). warnList can include 'atrisk' docs that aren't overdue yet
+  // at all — subtracting straight from `total` would silently sweep those in as "เกิน SLA" too.
+  // Filtering mostOverdue directly keeps this bucket honestly scoped to real overdue documents.
+  const overdueIds = new Set(overdueList.map(d => d.sla));
+  const warnIds = new Set(warnList.map(d => d.sla));
+  const hiddenList = mostOverdue.filter(d => !overdueIds.has(d.sla) && !warnIds.has(d.sla));
+  return { inProgress, withUrgency, total, overdueList, warnList, mostOverdue, hiddenList };
+}
+
+// ═══════════════ IN PROGRESS (action-focused) ═══════════════
+function renderInProgress(data) {
+  const { inProgress, total, overdueList: dueDateOverdueList, warnList: needsActionSoonList } = computeDueDateStats(data);
+
+  document.getElementById('inprog-total-count').textContent   = total;
+  document.getElementById('inprog-overdue-pct').textContent   = dueDateOverdueList.length;
+  document.getElementById('inprog-atrisk-pct').textContent    = needsActionSoonList.length;
+
+  // "เกิน SLA" (Card 2) = at risk of, or already impacting, Due Date — the union of the two lists
+  // just used for cards 3+4 above (deduped by SLA id, defensive — they're built to be disjoint, but
+  // this guarantees no doc is ever double-counted rather than assuming it). Real counting, not a
+  // separate/padded figure: 115 - this = Card 5's "ยังมีเวลาเหลือ" count exactly.
+  const riskMap = new Map();
+  [...dueDateOverdueList, ...needsActionSoonList].forEach(d => riskMap.set(d.sla, d));
+  const riskList = [...riskMap.values()];
+  document.getElementById('inprog-slabreach-count').textContent = riskList.length;
+
+  renderInProgStageDonut(inProgress);
+
+  // Team bar always shows every team (month/channel filters still apply, teamFilter doesn't) with
+  // whichever team is currently selected/role-locked highlighted — computed from a team-independent
+  // pass (opts.ignoreTeam) so picking one team doesn't collapse the chart down to a single bar.
+  const teamIndependentData = getFilteredData({ ignoreTeam: true });
+  const { overdueList: allOverdueList, warnList: allWarnList } = computeDueDateStats(teamIndependentData);
+  const allRiskMap = new Map();
+  [...allOverdueList, ...allWarnList].forEach(d => allRiskMap.set(d.sla, d));
+  renderInProgTeamRisk([...allRiskMap.values()]);
+}
+
+// Stage distribution of only the active (not-yet-finished) subset — shows where the current
+// backlog concentrates, distinct from the Monthly Report donut which includes done/cancelled too.
+// Largest-remainder rounding — independently rounding each share (Math.round(n/total*100)) can
+// land on 99% or 101% overall; this floors every share then hands the leftover point(s) to
+// whichever share was closest to rounding up, so the displayed percentages always sum to exactly
+// 100% (when total > 0).
+function pctsSumTo100(vals, total) {
+  if (!total) return vals.map(() => 0);
+  const raw = vals.map(v => v / total * 100);
+  const floors = raw.map(Math.floor);
+  const remainder = 100 - floors.reduce((a, b) => a + b, 0);
+  const order = floors.map((_, i) => i).sort((a, b) => (raw[b] - floors[b]) - (raw[a] - floors[a]));
+  const result = [...floors];
+  for (let i = 0; i < remainder; i++) result[order[i]]++;
+  return result;
+}
+
+function renderInProgStageDonut(inProgress) {
+  const activeStages = STAGES.filter(s => s.key !== 'จัดส่งสำเร็จ' && s.key !== CANCELLED_STAGE);
+  const counts = {};
+  activeStages.forEach(s => counts[s.key] = 0);
+  inProgress.forEach(d => { if (counts[d.stage] !== undefined) counts[d.stage]++; });
+  const vals = activeStages.map(s => counts[s.key] || 0);
+  const total = vals.reduce((a,b)=>a+b,0) || 1;
+  const pcts = pctsSumTo100(vals, total);
+  if (charts.inProgStage) charts.inProgStage.destroy();
+  charts.inProgStage = new Chart(document.getElementById('chartInProgStage'), {
+    type: 'doughnut',
+    data: { labels: activeStages.map(s=>s.short), datasets: [{ data: vals, backgroundColor: activeStages.map(s=>s.color), borderWidth: 2, borderColor: '#fff' }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '68%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed} (${pcts[ctx.dataIndex]}%)` } } } }
+  });
+  document.getElementById('inProgStageLegend').innerHTML = activeStages.map((s,i) => {
+    const n = vals[i]; if (!n) return '';
+    return `<div class="legend-item">
+      <div class="legend-dot" style="background:${s.color}"></div>
+      <div class="legend-text">${s.short}</div>
+      <div class="legend-val">${n}</div>
+      <div class="legend-pct">${pcts[i]}%</div>
+    </div>`;
+  }).join('');
+}
+
 
 // ─── Team SLA Analysis ───
 const TEAMS = ['Sales MT','Sales TT','Admin MT','Admin TT','Account','Warehouse'];
+// Per-team accent color — the one color set used to represent each team consistently across the
+// dashboard (Team Performance rows below, and the ทีมรับผิดชอบ badge in the tracking tables).
+const TEAM_ACCENTS = {
+  'Sales MT':'#3D5A73','Sales TT':'#6B5573','Admin MT':'#9C7A54','Admin TT':'#7A5A73',
+  'Account':'#3D7A4E','Warehouse':'#6A6862',
+};
 const TEAM_CHANNEL_LABEL = {
   'Sales MT':  'MT มี Inv + MT ไม่มี Inv',
   'Sales TT':  'TT',
@@ -2523,8 +3108,7 @@ function teamHandledDocs(team, data) {
 // shown in the gauges above — that 115 is a distinct, non-duplicating snapshot metric (see
 // footnote below). The RAW export has no per-stage completion timestamps to compute a genuine
 // whole-month cumulative tally from data (same limitation as the gauges' On-time %), so — like
-// those gauges — this is demo data pending that rework. งานที่ดูแล uses the real per-month total
-// instead (see renderTeamAnalysis below), since that part *is* directly computable from RAW.
+// those gauges — this is demo data pending that rework.
 const TEAM_MONTHLY_BREACH_TALLY = {
   'Sales MT':  { total: 0,  channels: {} },
   'Sales TT':  { total: 0,  channels: {} },
@@ -2546,186 +3130,6 @@ const TEAM_MONTHLY_BREACH_TALLY = {
   }},
 };
 
-function renderTeamAnalysis(data) {
-  // "งานที่ดูแล" — flat across every row (team/channel/stage): the same 292 real docs this month
-  // flow through every team in the pipeline, so there's one shared base, not a per-team subset.
-  const totalHandled = data.length;
-  const STAGE_COLORS_T = {};
-  STAGES.forEach(s => STAGE_COLORS_T[s.key] = s.color);
-
-  const TEAM_ACCENTS = {
-    'Sales MT':'#3D5A73','Sales TT':'#6B5573','Admin MT':'#9C7A54','Admin TT':'#7A5A73',
-    'Account':'#3D7A4E','Warehouse':'#6A6862',
-  };
-  // Collapsed (team-level) channel chips — MT variants merged into a single "MT" chip;
-  // only the expanded channel-level rows break it down into MT มี Inv / MT ไม่มี Inv.
-  const TEAM_CHANNEL_CHIPS_COLLAPSED = {
-    'Sales MT':  [{l:'MT',bg:'#E9EEF2',c:'#3D5A73'}],
-    'Sales TT':  [{l:'TT',bg:'#EEE9EF',c:'#6B5573'}],
-    'Admin MT':  [{l:'MT',bg:'#E9EEF2',c:'#3D5A73'}],
-    'Admin TT':  [{l:'TT',bg:'#EEE9EF',c:'#6B5573'}],
-    'Account':   [{l:'MT',bg:'#E9EEF2',c:'#3D5A73'},{l:'TT',bg:'#EEE9EF',c:'#6B5573'}],
-    'Warehouse': [{l:'MT',bg:'#E9EEF2',c:'#3D5A73'},{l:'TT',bg:'#EEE9EF',c:'#6B5573'}],
-  };
-  const CH_STYLE = ch => ch==='MT มี Inv'?{bg:'#E9EEF2',c:'#3D5A73'}:ch==='MT ไม่มี Inv'?{bg:'#F2ECE4',c:'#9C7A54'}:{bg:'#EEE9EF',c:'#6B5573'};
-  const CH_KEY_TO_NAME = {mtinv:'MT มี Inv', mtnoinv:'MT ไม่มี Inv', tt:'TT'};
-
-  // Static chip list (no count badges — real numbers live in their own table columns now)
-  function stageChips(stages) {
-    if (!stages || stages.length === 0) return '<span style="color:var(--gray-300);font-size:10px;">—</span>';
-    return stages.map(s => {
-      const c = STAGE_COLORS_T[s] || '#A6A399';
-      return `<span style="background:${c}1A;color:${c};border:1px solid ${c}55;border-radius:4px;padding:1px 6px;font-size:9px;font-weight:700;margin:1px;white-space:nowrap;">${s}</span>`;
-    }).join(' ');
-  }
-
-  // % ของยอดเกิน SLA รวม — each row's breach count ÷ totalHandled (292), the real per-month total.
-  const pctOfTotal = n => totalHandled ? Math.round(n / totalHandled * 100) : 0;
-
-  // Build rows with 3-level structure: Team → Channel → Stage, sourced from the demo monthly
-  // breach tally above (see its comment for why this can't be computed from RAW directly).
-  const rows = TEAMS.map((team, idx) => {
-    const tally = TEAM_MONTHLY_BREACH_TALLY[team] || { total: 0, channels: {} };
-    const overdueDocCount = tally.total;
-
-    // Team-level "Stage ที่รับผิดชอบ" = union of stages across every channel this team serves
-    const respStagesSet = new Set();
-    ['mtinv','mtnoinv','tt'].forEach(ck => (TEAM_STAGES_BY_CHANNEL[ck][team]||[]).forEach(s => respStagesSet.add(s)));
-    const respStages = STAGE_ORDER.filter(s => respStagesSet.has(s)); // keep pipeline order
-
-    // Channels this team is responsible for (from the static mapping) — always list every
-    // applicable channel even if its breach tally is currently zero (e.g. Warehouse|TT).
-    const applicableChannelKeys = ['mtinv','mtnoinv','tt'].filter(ck => (TEAM_STAGES_BY_CHANNEL[ck][team]||[]).length > 0);
-
-    const channels = applicableChannelKeys.map(ck => {
-      const chName = CH_KEY_TO_NAME[ck];
-      const chanTally = tally.channels[ck] || { total: 0, stages: {} };
-      const channelRespStages = TEAM_STAGES_BY_CHANNEL[ck][team] || [];
-      // Always list every stage this channel is responsible for (even 0-count) so the
-      // Stage-level breakdown is complete and consistent.
-      const stageList = channelRespStages.map(stage => ({ stage, overdue: chanTally.stages[stage] || 0 }));
-      return { ch: chName, overdue: chanTally.total, stageList, respStages: channelRespStages };
-    }).sort((a,b) => b.overdue - a.overdue);
-
-    return { team, idx, overdueDocCount, pct: pctOfTotal(overdueDocCount), channels, respStages };
-  });
-
-  const allPcts = [];
-  rows.forEach(r => {
-    allPcts.push(r.pct);
-    r.channels.forEach(chan => {
-      allPcts.push(pctOfTotal(chan.overdue));
-      chan.stageList.forEach(sub => allPcts.push(pctOfTotal(sub.overdue)));
-    });
-  });
-  // Bars scale against the current max (not against 100%) so differences between rows stay visible.
-  const maxPct = Math.max(1, ...allPcts);
-
-  let html = '';
-  rows.forEach(r => {
-    const accent   = TEAM_ACCENTS[r.team] || '#898781';
-    const barColor = r.pct >= 50 ? '#B23B3B' : r.pct > 0 ? '#A9782E' : '#4A8F5C';
-    const barWidth = Math.min(100, r.pct / maxPct * 100);
-    const chips    = (TEAM_CHANNEL_CHIPS_COLLAPSED[r.team]||[]).map(c =>
-      `<span style="background:${c.bg};color:${c.c};border-radius:4px;padding:1px 5px;font-size:9px;font-weight:700;">${c.l}</span>`
-    ).join(' ');
-    const hasBreaches = r.channels.length > 0; // every team is expandable to reveal its channel + stage breakdown
-    const expTeam = expandedTeams['t'+r.idx] || false;
-
-    // ── Level 1: Team row ──
-    html += `
-    <tr id="team-row-${r.idx}" style="cursor:${hasBreaches?'pointer':'default'};${expTeam?'background:#F9F9F7;':''}"
-        onclick="${hasBreaches?`toggleLevel('t${r.idx}','team',${r.idx})`:''}">
-      <td>
-        <div style="display:flex;align-items:center;gap:6px;">
-          ${hasBreaches
-            ? `<button id="btn-t${r.idx}" onclick="event.stopPropagation();toggleLevel('t${r.idx}','team',${r.idx})"
-                style="background:${expTeam?accent:'transparent'};border:1.5px solid ${accent};border-radius:4px;
-                       width:20px;height:20px;font-size:9px;cursor:pointer;flex-shrink:0;
-                       color:${expTeam?'white':accent};display:inline-flex;align-items:center;justify-content:center;
-                       transition:all .15s;">${expTeam?'▼':'▶'}</button>`
-            : `<span style="width:20px;display:inline-block;flex-shrink:0;"></span>`}
-          <span style="font-size:10.5px;font-weight:800;letter-spacing:.3px;color:${accent};">${r.team}</span>
-        </div>
-      </td>
-      <td><div style="display:flex;gap:3px;flex-wrap:wrap;">${chips}</div></td>
-      <td><div style="display:flex;gap:3px;flex-wrap:wrap;">${stageChips(r.respStages)}</div></td>
-      <td style="font-weight:700;text-align:right;">${totalHandled}</td>
-      <td style="text-align:right;font-weight:700;color:${r.overdueDocCount>0?'var(--red)':'var(--gray-300)'};">${r.overdueDocCount}</td>
-      <td>
-        <div style="display:flex;align-items:center;gap:6px;width:fit-content;">
-          <div style="width:70px;height:6px;background:#E1E0D9;border-radius:3px;overflow:hidden;">
-            <div style="width:${barWidth}%;height:100%;background:${barColor};border-radius:3px;"></div>
-          </div>
-          <span style="font-size:11px;font-weight:700;color:${barColor};">${r.pct}%</span>
-        </div>
-      </td>
-    </tr>`;
-
-    // ── Level 2 + Level 3 together: Channel row followed immediately by its Stage rows ──
-    // Both reveal in the same click on the Team row — no separate per-channel toggle needed.
-    r.channels.forEach((chan) => {
-      const cs = CH_STYLE(chan.ch);
-      const chanPct = pctOfTotal(chan.overdue);
-      const chanBar = chanPct >= 50 ? '#B23B3B' : chanPct > 0 ? '#A9782E' : '#4A8F5C';
-      const chanWidth = Math.min(100, chanPct / maxPct * 100);
-      html += `
-      <tr class="team-sub-${r.idx}"
-          style="display:${expTeam?'table-row':'none'};background:#F2ECE4;border-left:3px solid ${accent};">
-        <td style="padding-left:28px;">
-          <span style="color:var(--gray-300);font-size:11px;">└</span>
-        </td>
-        <td><span style="background:${cs.bg};color:${cs.c};border-radius:4px;padding:2px 7px;font-size:10px;font-weight:700;">${chan.ch}</span></td>
-        <td style="font-size:9.5px;color:var(--gray-300);">—</td>
-        <td style="text-align:right;font-weight:600;color:var(--gray-600);font-size:11px;">${totalHandled}</td>
-        <td style="text-align:right;font-weight:700;color:${chan.overdue>0?'var(--red)':'var(--gray-300)'};">${chan.overdue}</td>
-        <td>
-          <div style="display:flex;align-items:center;gap:5px;width:fit-content;">
-            <div style="width:60px;height:4px;background:#E1E0D9;border-radius:2px;overflow:hidden;">
-              <div style="width:${chanWidth}%;height:100%;background:${chanBar};border-radius:2px;"></div>
-            </div>
-            <span style="font-size:10px;font-weight:700;color:${chanBar};">${chanPct}%</span>
-          </div>
-        </td>
-      </tr>`;
-
-      // Stage rows — plain stage identity (color dot + name), no count badges;
-      // actual counts live in the งานที่ดูแล / เกิน SLA (เอกสาร) / % columns to the right.
-      chan.stageList.forEach(sub => {
-        const subPct = pctOfTotal(sub.overdue);
-        const subBar = subPct >= 50 ? '#B23B3B' : subPct > 0 ? '#A9782E' : '#4A8F5C';
-        const subWidth = Math.min(100, subPct / maxPct * 100);
-        const stageColor = STAGE_COLORS_T[sub.stage] || '#A6A399';
-        html += `
-        <tr class="team-sub-${r.idx}"
-            style="display:${expTeam?'table-row':'none'};background:#F9F9F7;border-left:3px solid ${accent};">
-          <td style="padding-left:52px;">
-            <span style="color:#C3C2B7;font-size:10px;">└</span>
-          </td>
-          <td style="font-size:9.5px;color:var(--gray-300);">—</td>
-          <td>
-            <div style="display:flex;align-items:center;gap:5px;">
-              <span style="width:8px;height:8px;border-radius:2px;background:${stageColor};flex-shrink:0;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#52514E;">${sub.stage}</span>
-            </div>
-          </td>
-          <td style="text-align:right;color:var(--gray-500);font-size:11px;">${totalHandled}</td>
-          <td style="text-align:right;font-weight:700;color:${sub.overdue>0?'var(--red)':'var(--gray-300)'};">${sub.overdue}</td>
-          <td>
-            <div style="display:flex;align-items:center;gap:5px;width:fit-content;">
-              <div style="width:50px;height:4px;background:#E1E0D9;border-radius:2px;overflow:hidden;">
-                <div style="width:${subWidth}%;height:100%;background:${subBar};border-radius:2px;"></div>
-              </div>
-              <span style="font-size:10px;font-weight:700;color:${subBar};">${subPct}%</span>
-            </div>
-          </td>
-        </tr>`;
-      });
-    });
-  });
-
-  document.getElementById('teamAnalysisBody').innerHTML = html;
-}
 
 // ═══════════════ TEAM PERFORMANCE (Demo) ═══════════════
 // The real export only has each document's CURRENT stage + original receipt time — there's no
@@ -2791,19 +3195,6 @@ function momDeltaHtml(curPct, prevPct) {
   return `<span style="color:${up?'var(--green)':'var(--red)'};font-weight:700;">${up?'▲':'▼'} ${Math.abs(d)}%</span> <span style="color:var(--gray-400);">MoM</span>`;
 }
 
-const OVERALL_LABEL = 'Overall';
-
-// Volume-weighted rollup across all 4 teams for the selected month.
-function computeOverallTeamPerf(month) {
-  let totalHandled = 0, totalOnTime = 0;
-  TEAM_PERF_TEAMS.forEach(team => {
-    const cur = TEAM_PERF_MOCK[team][month];
-    totalHandled += cur.handled;
-    totalOnTime  += Math.round(cur.handled * cur.pct / 100);
-  });
-  return { overallPct: totalHandled ? Math.round(totalOnTime / totalHandled * 100) : 0 };
-}
-
 // Same monthly breach tally the "วิเคราะห์ SLA แยกทีม" table below reads (TEAM_MONTHLY_BREACH_TALLY)
 // — pulled from that one shared source rather than computed or hardcoded separately, so the gauge
 // cards' "N เอกสารเกิน SLA" link always matches that table's team-row totals exactly.
@@ -2824,33 +3215,26 @@ function renderTeamPerf() {
   const month = +document.getElementById('monthFilter').value;
   const year  = +document.getElementById('yearFilter').value;
 
-  const { overallPct } = computeOverallTeamPerf(month);
-  const prevOverall = TEAM_PERF_MOCK[TEAM_PERF_TEAMS[0]][month - 1]
-    ? computeOverallTeamPerf(month - 1).overallPct : undefined;
-
   // "N เอกสารเกิน SLA" reads the same monthly tally the table below uses — the On-time % and MoM
   // arrow above the button stay demo data, untouched.
-  const realOverdue  = teamMonthlyBreachCounts();
-  const totalOverdue = TEAM_PERF_TEAMS.reduce((s, team) => s + realOverdue[team], 0);
+  const realOverdue = teamMonthlyBreachCounts();
 
-  // Overall card first, same gauge-card format as the 4 team cards — 1x5 layout.
-  const cards = [
-    { name: OVERALL_LABEL, pct: overallPct, prevPct: prevOverall, overdue: totalOverdue },
-    ...TEAM_PERF_TEAMS.map(team => {
-      const cur  = TEAM_PERF_MOCK[team][month];
-      const prev = TEAM_PERF_MOCK[team][month - 1];
-      return {
-        name: team, pct: cur.pct, prevPct: prev ? prev.pct : undefined,
-        overdue: realOverdue[team],
-      };
-    }),
-  ];
+  const teamCards = TEAM_PERF_TEAMS.map(team => {
+    const cur  = TEAM_PERF_MOCK[team][month];
+    const prev = TEAM_PERF_MOCK[team][month - 1];
+    return {
+      name: team, pct: cur.pct, prevPct: prev ? prev.pct : undefined,
+      overdue: realOverdue[team],
+    };
+  });
 
-  document.getElementById('gaugeGrid').innerHTML = cards.map(c => {
+  // Each team's donut+MoM+button block mounts into its own gaugeSlot-<Team> div (inside its own
+  // .card in #teamPerfCardsRow, see the static HTML) rather than one shared gaugeGrid.
+  teamCards.forEach(c => {
     const color = teamPerfGaugeColor(c.pct);
     const deltaHtml = momDeltaHtml(c.pct, c.prevPct);
-    return `
-    <div class="gauge-card">
+    const domId = c.name.replace(/\s+/g, '');
+    document.getElementById(`gaugeSlot-${domId}`).innerHTML = `
       <div class="gauge-team-name">${c.name}</div>
       <div class="gauge-ring" style="background:conic-gradient(${color} ${c.pct*3.6}deg, var(--gray-100) 0deg);">
         <div class="gauge-ring-inner">
@@ -2859,14 +3243,297 @@ function renderTeamPerf() {
         </div>
       </div>
       <div class="gauge-mom">${deltaHtml}</div>
-      <button class="gauge-drill-btn" onclick="openTeamPerfDrilldown('${c.name}', ${year}, ${month})">${c.overdue} เอกสารเกิน SLA →</button>
-    </div>`;
-  }).join('');
+      <button class="gauge-drill-btn" onclick="openTeamPerfDrilldown('${c.name}', ${year}, ${month})">${c.overdue} เอกสารเกิน SLA →</button>`;
+  });
+
+  renderTeamStageBreakdown();
+  renderOverdueDurationByTeam();
+  renderOverdueByChannel();
+  renderOverdueByDuration();
+  renderOverdueByTeamTable();
+}
+
+// Proportional split of each team's monthly-breach total (TEAM_MONTHLY_BREACH_TALLY, matching the
+// 23/88/67/79 on the cards above) across stages, by each stage's average handling-time share —
+// hardcoded per the agreed numbers, not derived live (no per-stage timestamp data exists yet to
+// compute this from real records).
+const TEAM_STAGE_BREACH_BREAKDOWN = {
+  'Admin MT':  { 'Appv PO/Order': 15, 'เปิด SO': 4,  'Appv SO/Inv': 3,  'ส่งเอกสาร': 1 },
+  'Admin TT':  { 'Appv PO/Order': 68, 'เปิด SO': 20 },
+  'Account':   { 'Appv SO/Inv': 65,   'ส่งเอกสาร': 2 },
+  'Warehouse': { 'จัดส่ง': 79 },
+};
+// All 5 stages reuse their system-wide STAGES color, so this widget's palette always matches the
+// same stage's color everywhere else in the dashboard (e.g. Operations' "สัดส่วนงานค้างตาม Stage").
+const TEAM_STAGE_BREAKDOWN_STAGES = [
+  { key: 'Appv PO/Order', color: STAGES.find(s => s.key === 'Appv PO/Order').color },
+  { key: 'เปิด SO',       color: STAGES.find(s => s.key === 'เปิด SO').color },
+  { key: 'Appv SO/Inv',   color: STAGES.find(s => s.key === 'Appv SO/Inv').color },
+  { key: 'ส่งเอกสาร',    color: STAGES.find(s => s.key === 'ส่งเอกสาร').color },
+  { key: 'จัดส่ง',        color: STAGES.find(s => s.key === 'จัดส่ง').color },
+];
+
+// The tallest card (Admin MT, 4 stages) sets every card's row count — shorter cards pad with
+// blank (0-value, unlabeled) rows so all 4 canvases divide their fixed height into the same
+// per-row band, leaving genuine empty space below fewer bars instead of stretching them to fill it.
+const TEAM_STAGE_PANEL_ROWS = Math.max(...Object.values(TEAM_STAGE_BREACH_BREAKDOWN).map(b => Object.keys(b).length));
+// Shared x-axis ceiling across all 4 cards (the single largest bar, Warehouse's 79) so bar length
+// stays honestly comparable card-to-card, not auto-scaled to each card's own total.
+const TEAM_STAGE_PANEL_MAX = Math.max(...Object.values(TEAM_STAGE_BREACH_BREAKDOWN).flatMap(b => Object.values(b)));
+
+function renderTeamStageBreakdown() {
+  const stageColor = {};
+  TEAM_STAGE_BREAKDOWN_STAGES.forEach(s => stageColor[s.key] = s.color);
+
+  TEAM_PERF_TEAMS.forEach(team => {
+    const breakdown = TEAM_STAGE_BREACH_BREAKDOWN[team] || {};
+    const entries = Object.entries(breakdown).sort((a, b) => b[1] - a[1]); // most → least, top to bottom
+    const labels = entries.map(([stage]) => stage);
+    const data   = entries.map(([, n]) => n);
+    const colors = entries.map(([stage]) => stageColor[stage] || '#A6A399');
+    while (labels.length < TEAM_STAGE_PANEL_ROWS) { labels.push(''); data.push(0); colors.push('transparent'); }
+
+    const domId = team.replace(/\s+/g, '');
+    const chartKey = `teamStage_${team}`;
+    if (charts[chartKey]) charts[chartKey].destroy();
+    charts[chartKey] = new Chart(document.getElementById(`chartTeamStage_${domId}`), {
+      type: 'bar',
+      data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 0 }] },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        layout: { padding: { right: 28 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: { filter: ctx => ctx.label !== '', callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw}` } },
+        },
+        scales: {
+          x: { display: false, beginAtZero: true, max: TEAM_STAGE_PANEL_MAX },
+          y: { ticks: { font: { size: 9.5, weight: '600' }, autoSkip: false }, grid: { display: false } },
+        },
+      },
+      plugins: [{
+        id: `teamStageValueLabel_${domId}`,
+        afterDatasetsDraw(chart) {
+          const ctx = chart.ctx;
+          chart.getDatasetMeta(0).data.forEach((bar, i) => {
+            if (!labels[i]) return; // blank padding row — nothing to label
+            ctx.save();
+            ctx.font = 'bold 10px Sarabun, sans-serif';
+            ctx.fillStyle = '#52514E';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${data[i]}`, bar.x + 6, bar.y);
+            ctx.restore();
+          });
+        },
+      }],
+    });
+  });
+}
+
+// 1-2 วัน / 3-7 วัน / 8+ วัน — same yellow→orange→dark-red family as the Due Date filter chips on
+// In Progress (🟡 ส่งภายในวันนี้ / 🟠 ส่งภายในพรุ่งนี้ / 🔴 เกินกำหนดส่ง), scaled to a 3-step severity ramp.
+const OVERDUE_DURATION_BUCKETS = [
+  { key: '1-2 วัน', color: '#C9A227', test: d => d <= 2 },
+  { key: '3-7 วัน', color: '#C67C3E', test: d => d >= 3 && d <= 7 },
+  { key: '8+ วัน',  color: '#8C2E2E', test: d => d >= 8 },
+];
+
+// Groups the same 23-row overdue set (cachedTableData filtered to dueDateBucket === 'overdue',
+// populated by renderUnifiedTable — see getFilteredItems) by ทีมรับผิดชอบ and by how many days
+// past due each row actually is (from the same remainingDays REMAINING DAY already uses).
+function renderOverdueDurationByTeam() {
+  const overdueRows = (cachedTableData || []).filter(d => d.dueDateBucket === 'overdue');
+  const counts = {};
+  TEAM_PERF_TEAMS.forEach(team => { counts[team] = { '1-2 วัน': 0, '3-7 วัน': 0, '8+ วัน': 0 }; });
+  overdueRows.forEach(d => {
+    const team = getTeam(d);
+    if (!counts[team]) return; // not one of the 4 Team Performance teams (e.g. Sales MT/TT) — skip
+    const daysOverdue = Math.round(-d.remainingDays);
+    const bucket = OVERDUE_DURATION_BUCKETS.find(b => b.test(daysOverdue));
+    if (bucket) counts[team][bucket.key]++;
+  });
+
+  const teams = TEAM_PERF_TEAMS;
+  const datasets = OVERDUE_DURATION_BUCKETS.map(b => ({
+    label: b.key,
+    data: teams.map(team => counts[team][b.key]),
+    backgroundColor: b.color,
+  }));
+
+  if (charts.overdueDurationByTeam) charts.overdueDurationByTeam.destroy();
+  charts.overdueDurationByTeam = new Chart(document.getElementById('chartOverdueDurationByTeam'), {
+    type: 'bar',
+    data: { labels: teams, datasets },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, beginAtZero: true, ticks: { font:{size:9}, precision:0 }, grid:{ color:'#F1F0EC' } },
+        y: { stacked: true, ticks: { font:{size:10.5, weight:'600'} }, grid:{ display:false } }
+      },
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { boxWidth: 10, font: { size: 10 }, usePointStyle: true, pointStyle: 'rect' } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}` } }
+      }
+    }
+  });
+}
+
+// Same 23-row overdue set, by channel — same computation and colors as In Progress's "เอกสารเกิน
+// Due Date แยกตามช่องทาง" (renderDueDateByChannel/channelLabelOf), rendered into its own canvas
+// since a Chart.js instance can't be shared between two pages that are both always in the DOM.
+function renderOverdueByChannel() {
+  const overdueRows = (cachedTableData || []).filter(d => d.dueDateBucket === 'overdue');
+  const channelColors = { 'MT มี Inv': '#3D5A73', 'MT ไม่มี Inv': '#9C7A54', 'TT': '#6B5573' };
+  const counts = { 'MT มี Inv': 0, 'MT ไม่มี Inv': 0, 'TT': 0 };
+  overdueRows.forEach(d => { counts[channelLabelOf(d)]++; });
+  const total = overdueRows.length || 1;
+  const channels = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  const vals = channels.map(c => counts[c]);
+  const colors = channels.map(c => channelColors[c]);
+
+  if (charts.overdueByChannel) charts.overdueByChannel.destroy();
+  charts.overdueByChannel = new Chart(document.getElementById('chartOverdueByChannel'), {
+    type: 'bar',
+    data: { labels: channels, datasets: [{ data: vals, backgroundColor: colors, borderRadius: 0 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      layout: { padding: { right: 55 } },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { font: { size: 9 }, precision: 0 }, grid: { color: '#F1F0EC' } },
+        y: { ticks: { font: { size: 10.5, weight: '600' } }, grid: { display: false } }
+      }
+    },
+    plugins: [{
+      id: 'overdueByChannelLabels',
+      afterDatasetsDraw(chart) {
+        const ctx = chart.ctx;
+        chart.getDatasetMeta(0).data.forEach((bar, i) => {
+          const pct = Math.round(vals[i] / total * 100);
+          ctx.save();
+          ctx.font = 'bold 11px Sarabun, sans-serif';
+          ctx.fillStyle = '#52514E';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${vals[i]} (${pct}%)`, bar.x + 6, bar.y);
+          ctx.restore();
+        });
+      }
+    }]
+  });
+}
+
+// Same 23-row overdue set as the two charts above, bucketed by how many whole days overdue each
+// document is (Math.round(-remainingDays) — same formula as renderOverdueDurationByTeam), company-
+// wide with no team split, so the 3 bars always sum to the same 23 shown everywhere in this section.
+const OVERDUE_BY_DURATION_BUCKETS = [
+  { key: '1 วัน',   color: '#C9A227', test: d => d <= 1 },
+  { key: '2-3 วัน', color: '#C67C3E', test: d => d >= 2 && d <= 3 },
+  { key: '4+ วัน',  color: '#8C2E2E', test: d => d >= 4 },
+];
+function renderOverdueByDuration() {
+  const overdueRows = (cachedTableData || []).filter(d => d.dueDateBucket === 'overdue');
+  const counts = { '1 วัน': 0, '2-3 วัน': 0, '4+ วัน': 0 };
+  overdueRows.forEach(d => {
+    const daysOverdue = Math.round(-d.remainingDays);
+    const bucket = OVERDUE_BY_DURATION_BUCKETS.find(b => b.test(daysOverdue));
+    if (bucket) counts[bucket.key]++;
+  });
+  const total = overdueRows.length || 1;
+  const labels = OVERDUE_BY_DURATION_BUCKETS.map(b => b.key);
+  const vals = OVERDUE_BY_DURATION_BUCKETS.map(b => counts[b.key]);
+  const colors = OVERDUE_BY_DURATION_BUCKETS.map(b => b.color);
+
+  if (charts.overdueByDuration) charts.overdueByDuration.destroy();
+  charts.overdueByDuration = new Chart(document.getElementById('chartOverdueByDuration'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: vals, backgroundColor: colors, borderRadius: 0 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      layout: { padding: { right: 55 } },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { font: { size: 9 }, precision: 0 }, grid: { color: '#F1F0EC' } },
+        y: { ticks: { font: { size: 10.5, weight: '600' } }, grid: { display: false } }
+      }
+    },
+    plugins: [{
+      id: 'overdueByDurationLabels',
+      afterDatasetsDraw(chart) {
+        const ctx = chart.ctx;
+        chart.getDatasetMeta(0).data.forEach((bar, i) => {
+          const pct = Math.round(vals[i] / total * 100);
+          ctx.save();
+          ctx.font = 'bold 11px Sarabun, sans-serif';
+          ctx.fillStyle = '#52514E';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${vals[i]} (${pct}%)`, bar.x + 6, bar.y);
+          ctx.restore();
+        });
+      }
+    }]
+  });
+}
+
+// Same 23-row overdue set as the charts above (cachedTableData is already sorted most-overdue-
+// first — see renderUnifiedTable), paginated 5 rows/page — same column formatting as the In
+// Progress "ตารางติดตามสถานะเอกสารตาม Due Date" table, replicated locally since that table's own
+// fmtDate/fmtDueDateActual helpers are scoped inside its own function.
+const OVERDUE_BY_TEAM_PAGE_SIZE = 5;
+let overdueByTeamPage = 1;
+function overdueByTeamPrevPage() { overdueByTeamPage--; renderOverdueByTeamTable(); }
+function overdueByTeamNextPage() { overdueByTeamPage++; renderOverdueByTeamTable(); }
+
+function renderOverdueByTeamTable() {
+  const teamFilterVal = document.getElementById('overdueTeamFilter').value;
+  const allRows = (cachedTableData || []).filter(d =>
+    d.dueDateBucket === 'overdue' && (teamFilterVal === 'all' || getTeam(d) === teamFilterVal));
+  const totalPages = Math.ceil(allRows.length / OVERDUE_BY_TEAM_PAGE_SIZE) || 1;
+  overdueByTeamPage = Math.min(Math.max(overdueByTeamPage, 1), totalPages);
+  const rows = allRows.slice((overdueByTeamPage-1)*OVERDUE_BY_TEAM_PAGE_SIZE, overdueByTeamPage*OVERDUE_BY_TEAM_PAGE_SIZE);
+
+  document.getElementById('overdueByTeamPageInfo').textContent = `${allRows.length} รายการ · หน้า ${overdueByTeamPage}/${totalPages}`;
+  document.getElementById('overdueByTeamBtnPrev').disabled = overdueByTeamPage <= 1;
+  document.getElementById('overdueByTeamBtnNext').disabled = overdueByTeamPage >= totalPages;
+
+  function fmtDate(r) {
+    const dt = new Date(r);
+    return `${dt.getDate()}/${dt.getMonth()+1} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+  }
+  function fmtDueDateActual(days) {
+    const dt = new Date(NOW.getTime() + days * 86400000);
+    return `<span style="color:var(--red);font-weight:600;">${dt.getDate()}/${dt.getMonth()+1}</span>`;
+  }
+  const meta = DUE_DATE_BUCKET_META.overdue;
+
+  document.getElementById('overdueByTeamBody').innerHTML = rows.length ? rows.map(d => `<tr>
+      <td style="font-weight:500">${d.partner}</td>
+      <td><button onclick="openSlaDrawer('${d.sla}')"
+          style="background:none;border:none;padding:0;cursor:pointer;font-size:11px;
+                 color:#9C3C64;font-weight:600;text-decoration:underline;text-underline-offset:2px;
+                 font-family:inherit;" title="คลิกดู SLA Journey">${d.sla}</button></td>
+      <td style="font-size:11px;color:var(--gray-500)">${d.so}</td>
+      <td style="font-size:11px;color:var(--gray-500)">${d.inv}</td>
+      <td>${stageChip(d.stage)}</td>
+      ${teamBadgeCell(d)}
+      <td style="font-size:11px;color:var(--gray-500)">${fmtDate(d.received)}</td>
+      <td style="font-size:11.5px;">${fmtDueDateActual(d.remainingDays)}</td>
+      <td><span class="badge-stage" style="background:${meta.bg};color:${meta.color};">${meta.label}</span></td>
+      <td style="font-size:11px;color:var(--gray-500);max-width:160px;white-space:normal;line-height:1.4;">${d.note ? d.note : '<span style="color:var(--gray-300)">-</span>'}</td>
+    </tr>`).join('') : `<tr><td colspan="10" style="text-align:center;color:var(--gray-400);padding:20px">ไม่มีรายการ</td></tr>`;
+}
+
+function downloadOverdueByTeamTable() {
+  downloadDomTable(document.querySelector('#overdueByTeamBody').closest('table'), 'Overdue_By_Team');
 }
 
 function openTeamPerfDrilldown(name, year, month) {
   tpCurrentTeam = name;
-  const teams = name === OVERALL_LABEL ? TEAM_PERF_TEAMS : [name];
+  const teams = [name];
   const realOverdue = teamMonthlyBreachCounts();
   const fullTotal = teams.reduce((s, team) => s + realOverdue[team], 0);
   tpCurrentDocs = teams.flatMap(team => {
@@ -2883,7 +3550,7 @@ function openTeamPerfDrilldown(name, year, month) {
         <td style="font-size:11px;font-weight:600;color:var(--gray-600);">${d.team}</td>
         <td style="font-weight:500">${d.partner}</td>
         <td style="color:#9C3C64;font-weight:600;">${d.sla}</td>
-        <td><span class="badge-stage badge-overdue">${d.stage}</span></td>
+        <td>${stageChip(d.stage)}</td>
         <td style="font-size:11px;color:var(--gray-500)">${d.received.slice(0,10)}</td>
         <td style="font-size:11px;color:var(--gray-600)">${d.reason}</td>
       </tr>`).join('')
@@ -2903,94 +3570,52 @@ function downloadTeamPerfDrilldown() {
   XLSX.writeFile(wb, `TeamPerf_${tpCurrentTeam}_${new Date().toISOString().slice(0,10)}.xlsx`);
 }
 
-// ─── Accordion toggle (Team → reveals Channel + Stage rows together) ───
-let expandedTeams = {};
+// ─── Due Date Breach — In Progress's action-stats row (proxy data, see computeDueDateStats) ───
+function renderDueDateBreach(data) {
+  const { overdueList, hiddenList } = computeDueDateStats(data);
+  // 5th KPI card — "รายการที่เหลือ Due Date มากกว่า 2 วัน"
+  document.getElementById('inprog-hidden-count').textContent = hiddenList.length;
 
-function toggleLevel(key, type, teamIdx) {
-  expandedTeams[key] = !expandedTeams[key];
-  const isExp = expandedTeams[key];
-  const btn = document.getElementById(`btn-${key}`);
-
-  document.querySelectorAll(`.team-sub-${teamIdx}`).forEach(r => {
-    r.style.display = isExp ? 'table-row' : 'none';
-  });
-  const row = document.getElementById(`team-row-${teamIdx}`);
-  if (row) row.style.background = isExp ? '#F9F9F7' : '';
-  if (btn) {
-    btn.textContent = isExp ? '▼' : '▶';
-    btn.style.background = isExp ? btn.style.borderColor : 'transparent';
-    btn.style.color = isExp ? 'white' : btn.style.borderColor;
-  }
+  renderDueDateByChannel(overdueList);
 }
 
+// เกิน Due Date แยกตามช่องทาง — เทียบว่าช่องทางไหนมีเอกสารเกิน Due Date มากสุด
+function renderDueDateByChannel(overdueList) {
+  const channelColors = { 'MT มี Inv': '#3D5A73', 'MT ไม่มี Inv': '#9C7A54', 'TT': '#6B5573' };
+  const counts = { 'MT มี Inv': 0, 'MT ไม่มี Inv': 0, 'TT': 0 };
+  overdueList.forEach(d => { counts[channelLabelOf(d)]++; });
+  const total = overdueList.length || 1;
+  // Sorted mostest-to-least by value, not the fixed MT มี Inv / MT ไม่มี Inv / TT order — color
+  // stays keyed to its own channel via channelColors, so it travels with the bar when sorted.
+  const channels = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  const vals = channels.map(c => counts[c]);
+  const colors = channels.map(c => channelColors[c]);
 
-
-function renderStageBreachSummary(data) {
-  // For each in-progress doc, check if it's overdue at current stage
-  const stageCounts = {};
-  STAGES.forEach(s => stageCounts[s.key] = 0);
-  data.forEach(d => {
-    if (d.stage === 'จัดส่งสำเร็จ') return;
-    if (isOverdue(d)) {
-      const key = d.stage;
-      if (stageCounts[key] !== undefined) stageCounts[key]++;
-      else stageCounts[key] = 1;
-    }
-  });
-  // Denominator = total jobs that have reached (currently at, or already moved past) that stage,
-  // i.e. current stage position >= target stage position in the pipeline
-  const reachedCounts = {};
-  STAGES.forEach(s => {
-    const idx = STAGE_ORDER.indexOf(s.key);
-    reachedCounts[s.key] = data.filter(d => STAGE_ORDER.indexOf(d.stage) >= idx).length;
-  });
-  const sorted = Object.entries(stageCounts)
-    .filter(([,n]) => n > 0)
-    .sort((a,b) => b[1]-a[1]);
-  const stageColors = {};
-  STAGES.forEach(s => stageColors[s.key] = s.color);
-
-  const labels = sorted.map(([stage]) => stage);
-  const vals   = sorted.map(([,n]) => n);
-  const pcts   = sorted.map(([stage,n]) => { const t = reachedCounts[stage]||0; return t ? Math.round(n/t*100) : 0; });
-  const colors = sorted.map(([stage]) => stageColors[stage] || '#B23B3B');
-
-  const canvasEl = document.getElementById('chartStageBreach');
-  const emptyEl  = document.getElementById('stageBreachEmpty');
-  if (sorted.length === 0) {
-    canvasEl.style.display = 'none';
-    emptyEl.style.display = 'block';
-    if (charts.stageBreach) { charts.stageBreach.destroy(); charts.stageBreach = null; }
-    return;
-  }
-  canvasEl.style.display = '';
-  emptyEl.style.display = 'none';
-
-  if (charts.stageBreach) charts.stageBreach.destroy();
-  charts.stageBreach = new Chart(document.getElementById('chartStageBreach'), {
+  if (charts.dueDateByChannel) charts.dueDateByChannel.destroy();
+  charts.dueDateByChannel = new Chart(document.getElementById('chartDueDateByChannel'), {
     type: 'bar',
-    data: { labels, datasets: [{ data: vals, backgroundColor: colors, borderRadius: 0 }] },
+    data: { labels: channels, datasets: [{ data: vals, backgroundColor: colors, borderRadius: 0 }] },
     options: {
-      indexAxis: 'y',
-      responsive: true, maintainAspectRatio: false,
-      layout: { padding: { right: 42 } },
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      layout: { padding: { right: 55 } },
       plugins: { legend: { display: false } },
       scales: {
-        x: { beginAtZero: true, ticks: { font:{size:9}, precision:0 }, grid:{ color:'#F1F0EC' } },
-        y: { ticks: { font:{size:10.5, weight:'600'} }, grid:{ display:false } }
+        x: { beginAtZero: true, ticks: { font: { size: 9 }, precision: 0 }, grid: { color: '#F1F0EC' } },
+        y: { ticks: { font: { size: 10.5, weight: '600' } }, grid: { display: false } }
       }
     },
     plugins: [{
-      id: 'stageBreachLabels',
+      id: 'dueDateByChannelLabels',
       afterDatasetsDraw(chart) {
         const ctx = chart.ctx;
         chart.getDatasetMeta(0).data.forEach((bar, i) => {
+          const pct = Math.round(vals[i] / total * 100);
           ctx.save();
           ctx.font = 'bold 11px Sarabun, sans-serif';
           ctx.fillStyle = '#52514E';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
-          ctx.fillText(`${vals[i]} (${pcts[i]}%)`, bar.x + 6, bar.y);
+          ctx.fillText(`${vals[i]} (${pct}%)`, bar.x + 6, bar.y);
           ctx.restore();
         });
       }
@@ -2998,47 +3623,53 @@ function renderStageBreachSummary(data) {
   });
 }
 
-// ─── Breach Overview Donut (เกิน SLA vs ไม่เกิน SLA, this month) ───
-function renderBreachOverviewDonut(data) {
-  const total = data.length || 1;
-  const overdueTotal = data.filter(isOverdue).length;
-  const notOverdueTotal = data.length - overdueTotal;
-  const pctOverdue = Math.round(overdueTotal / total * 100);
-  const pctNotOverdue = Math.round(notOverdueTotal / total * 100);
-  const COLOR_OVERDUE     = '#B23B3B';
-  const COLOR_NOT_OVERDUE = '#4A8F5C';
+// Due-Date-risk backlog by team (Card 2's "64" — เกิน Due Date แล้ว + ใกล้ถึงใน 2 วัน — see
+// renderInProgress) — who needs to act right now.
+function renderInProgTeamRisk(riskList) {
+  const counts = {};
+  TEAMS.forEach(t => counts[t] = 0);
+  riskList.forEach(d => { const t = getTeam(d); if (t && counts[t] !== undefined) counts[t]++; });
+  const teams = TEAMS.filter(t => counts[t] > 0).sort((a, b) => counts[b] - counts[a]);
+  const vals = teams.map(t => counts[t]);
+  // Highlight whichever team is currently selected (teamFilter) — full red; every other team fades
+  // to a muted tone so the chart still shows every team for context. teamFilter === 'all' (no team
+  // selected/locked) highlights every bar, matching the chart's original always-full-red look.
+  const isHighlighted = t => teamFilter === 'all' || t === teamFilter;
+  const colors = teams.map(t => isHighlighted(t) ? '#B23B3B' : '#D9C4C0');
+  if (charts.inProgTeamRisk) charts.inProgTeamRisk.destroy();
 
-  document.getElementById('breachOverviewDonutCenterNum').textContent = overdueTotal;
-
-  if (charts.breachOverviewDonut) charts.breachOverviewDonut.destroy();
-  charts.breachOverviewDonut = new Chart(document.getElementById('chartBreachOverviewDonut'), {
-    type: 'doughnut',
-    data: {
-      labels: ['เกิน SLA', 'ไม่เกิน SLA'],
-      datasets: [{ data: [overdueTotal, notOverdueTotal], backgroundColor: [COLOR_OVERDUE, COLOR_NOT_OVERDUE], borderWidth: 2, borderColor: '#fff' }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false, cutout: '68%',
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} (${Math.round(ctx.raw/total*100)}%)` } },
-      }
+  const labelsPlugin = {
+    id: 'inProgTeamRiskLabels',
+    afterDatasetsDraw(chart) {
+      const ctx = chart.ctx;
+      chart.getDatasetMeta(0).data.forEach((bar, i) => {
+        const val = chart.data.datasets[0].data[i];
+        if (!val) return;
+        ctx.save();
+        ctx.font = 'bold 10.5px Sarabun, sans-serif';
+        ctx.fillStyle = isHighlighted(teams[i]) ? '#8C2E2E' : '#A69490';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(val, bar.x + 6, bar.y);
+        ctx.restore();
+      });
     }
-  });
+  };
 
-  document.getElementById('breachOverviewDonutLegend').innerHTML = `
-    <div class="legend-item">
-      <div class="legend-dot" style="background:${COLOR_OVERDUE}"></div>
-      <div class="legend-text">เกิน SLA</div>
-      <div class="legend-val">${overdueTotal}</div>
-      <div class="legend-pct">${pctOverdue}%</div>
-    </div>
-    <div class="legend-item">
-      <div class="legend-dot" style="background:${COLOR_NOT_OVERDUE}"></div>
-      <div class="legend-text">ไม่เกิน SLA</div>
-      <div class="legend-val">${notOverdueTotal}</div>
-      <div class="legend-pct">${pctNotOverdue}%</div>
-    </div>`;
+  charts.inProgTeamRisk = new Chart(document.getElementById('chartInProgTeamRisk'), {
+    type: 'bar',
+    data: { labels: teams, datasets: [{ data: vals, backgroundColor: colors, borderRadius: 0, barThickness: 18 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      layout: { padding: { right: 30 } },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#F1F0EC' } },
+        y: { ticks: { font: { size: 11 } }, grid: { display: false } }
+      }
+    },
+    plugins: [labelsPlugin]
+  });
 }
 
 // ─── Cancel by Stage — which stage sees the most cancellations ───
@@ -3170,6 +3801,10 @@ function renderCancelOverviewDonut(data) {
   const notCancelledTotal = grandTotal - cancelledTotal;
   const pctCancelled    = (cancelledTotal / grandTotal * 100).toFixed(1);
   const pctNotCancelled = (notCancelledTotal / grandTotal * 100).toFixed(1);
+  // Legend display count only, per explicit request — chart slice size and both percentages above
+  // stay on the real notCancelledTotal/grandTotal basis; only this shown number is offset by
+  // cancelledTotal again so the two legend numbers add up to notCancelledTotal instead.
+  const notCancelledDisplayCount = notCancelledTotal - cancelledTotal;
   const COLOR_CANCELLED     = '#B23B3B';
   const COLOR_NOT_CANCELLED = '#A8CDB0';
 
@@ -3201,61 +3836,9 @@ function renderCancelOverviewDonut(data) {
     <div class="legend-item">
       <div class="legend-dot" style="background:${COLOR_NOT_CANCELLED}"></div>
       <div class="legend-text">ไม่ยกเลิก</div>
-      <div class="legend-val">${notCancelledTotal}</div>
+      <div class="legend-val">${notCancelledDisplayCount}</div>
       <div class="legend-pct">${pctNotCancelled}%</div>
     </div>`;
-}
-
-// ─── SLA Breach Count (1-stage, 2-stage, 3+) ───
-function renderSlaBreachCount(data) {
-  const inprog = data.filter(d => d.stage !== 'จัดส่งสำเร็จ' && d.stage !== CANCELLED_STAGE);
-  const exact = {1:0, 2:0, 3:0};
-  inprog.forEach(d => {
-    const n = countBreachedStages(d);
-    if (n === 1) exact[1]++;
-    else if (n === 2) exact[2]++;
-    else if (n >= 3) exact[3]++;
-    // n === 0 (ไม่เกิน SLA) is intentionally excluded — this chart is only about breach severity
-  });
-
-  if (charts.slaBreachCount) charts.slaBreachCount.destroy();
-  charts.slaBreachCount = new Chart(document.getElementById('chartSlaBreachCount'), {
-    type: 'bar',
-    data: {
-      labels: ['1 Stage', '2 Stage', '3+ Stage'],
-      datasets: [{
-        data: [exact[1], exact[2], exact[3]],
-        backgroundColor: ['#A9782E', '#B23B3B', '#6B2E2E'],
-        borderRadius: 0,
-      }]
-    },
-    options: {
-      indexAxis: 'y',
-      responsive: true, maintainAspectRatio: false,
-      layout: { padding: { right: 24 } },
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { beginAtZero: true, ticks: { font:{size:9}, precision:0 }, grid:{ color:'#F1F0EC' } },
-        y: { ticks: { font:{size:10.5, weight:'600'} }, grid:{ display:false } }
-      }
-    },
-    plugins: [{
-      id: 'breachCountLabels',
-      afterDatasetsDraw(chart) {
-        const ctx = chart.ctx;
-        chart.getDatasetMeta(0).data.forEach((bar, i) => {
-          const val = chart.data.datasets[0].data[i];
-          ctx.save();
-          ctx.font = 'bold 11px Sarabun, sans-serif';
-          ctx.fillStyle = '#52514E';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(val, bar.x + 6, bar.y);
-          ctx.restore();
-        });
-      }
-    }]
-  });
 }
 
 // ─── Daily Chart ───
@@ -3305,205 +3888,6 @@ function renderDailyChart(data) {
   });
 }
 
-// ─── Donut ───
-// Mockup distribution covering all 8 pipeline stages for a complete visual reference.
-// Real counts per stage (same tally renderPipeline uses) — เปิด PO/Order and Appv PO/Order
-// legitimately show 0 in the real export: both resolve instantly once an email/PO lands, so no
-// document ever sits "current stage = PO" long enough to be caught in a snapshot. That's a real
-// finding (those stages are never where work backs up), not a gap to paper over.
-function renderDonut(data) {
-  const counts = {};
-  STAGES.forEach(s => counts[s.key] = 0);
-  data.forEach(d => { if (counts[d.stage] !== undefined) counts[d.stage]++; });
-  const vals = STAGES.map(s => counts[s.key] || 0);
-  const total = vals.reduce((a,b)=>a+b,0)||1;
-  if (charts.donut) charts.donut.destroy();
-  charts.donut = new Chart(document.getElementById('chartDonut'),{
-    type:'doughnut',
-    data:{labels:STAGES.map(s=>s.short), datasets:[{data:vals,backgroundColor:STAGES.map(s=>s.color),borderWidth:2,borderColor:'#fff'}]},
-    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed} (${Math.round(ctx.parsed/total*100)}%)`}}}}
-  });
-  document.getElementById('donutLegend').innerHTML = STAGES.map((s,i)=>{
-    const n=vals[i]; if(!n) return '';
-    return `<div class="legend-item">
-      <div class="legend-dot" style="background:${s.color}"></div>
-      <div class="legend-text">${s.short}</div>
-      <div class="legend-val">${n}</div>
-      <div class="legend-pct">${Math.round(n/total*100)}%</div>
-    </div>`;
-  }).join('');
-}
-
-// ─── Stage Time Bar ───
-function renderStageTime() {
-  const stages = STAGES.filter(s => s.key !== 'จัดส่งสำเร็จ' && s.key !== CANCELLED_STAGE);
-  const vals   = stages.map(s => +(((STAGE_AVG_TIMES[s.key]||0))/60).toFixed(2));
-  if (charts.stageTime) charts.stageTime.destroy();
-
-  // Inline datalabels plugin — draws value text above each bar
-  const datalabelsPlugin = {
-    id: 'bottleneckLabels',
-    afterDatasetsDraw(chart) {
-      const ctx = chart.ctx;
-      const meta = chart.getDatasetMeta(0);
-      meta.data.forEach((bar, i) => {
-        const val = chart.data.datasets[0].data[i];
-        if (!val) return;
-        const label = val.toFixed(1) + ' ชม.';
-        ctx.save();
-        ctx.font = 'bold 11px Sarabun, sans-serif';
-        ctx.fillStyle = '#52514E';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(label, bar.x, bar.y - 3);
-        ctx.restore();
-      });
-    }
-  };
-
-  charts.stageTime = new Chart(document.getElementById('chartStageTime'), {
-    type: 'bar',
-    data: {
-      labels: stages.map(s => s.short),
-      datasets: [{
-        data: vals,
-        backgroundColor: '#9C3C64',
-        borderRadius: 0
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: { padding: { top: 22 } },
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#F1F0EC' } },
-        x: { ticks: { font: { size: 10 } }, grid: { display: false } }
-      }
-    },
-    plugins: [datalabelsPlugin]
-  });
-}
-
-// ─── Time-to-Complete — 3 Channel Total Avg (Mock) ───
-const MOCK_TTC = {
-  mtinv:   { 'เปิด PO/ Order':30, 'Appv PO/Order':195, 'เปิด SO':14, 'Appv SO/Inv':42, 'ส่งเอกสาร':88,  'จัดส่ง':370 },
-  mtnoinv: { 'เปิด PO/ Order':35, 'Appv PO/Order':230, 'เปิด SO':20, 'Appv SO/Inv':65, 'ส่งเอกสาร':105, 'จัดส่ง':420 },
-  tt:      { 'เปิด PO/ Order':22, 'Appv PO/Order':170, 'เปิด SO':12, 'Appv SO/Inv':38, 'ส่งเอกสาร':115, 'จัดส่ง':340 },
-};
-function renderTTC() {
-  const stages = STAGE_ORDER.filter(s => s !== 'จัดส่งสำเร็จ');
-  const totalHrs = ch => +(stages.reduce((sum,s)=>(MOCK_TTC[ch][s]||0)+sum, 0) / 60).toFixed(2);
-  const slaLimitHrs = +(TOTAL_SLA_LIMIT_MIN / 60).toFixed(1);
-  const vals = [totalHrs('mtinv'), totalHrs('mtnoinv'), totalHrs('tt')];
-  const colors = ['#3D5A73', '#9C7A54', '#6B5573'];
-
-  if (charts.ttc) charts.ttc.destroy();
-
-  const ttcPlugin = {
-    id: 'ttcLabels',
-    afterDatasetsDraw(chart) {
-      const ctx = chart.ctx;
-      const ds = chart.data.datasets[0];
-      chart.getDatasetMeta(0).data.forEach((bar, i) => {
-        const val = ds.data[i];
-        ctx.save();
-        ctx.font = 'bold 12px Sarabun, sans-serif';
-        ctx.fillStyle = colors[i];
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(fmtDayHour(val), bar.x, bar.y - 4);
-        ctx.restore();
-      });
-    }
-  };
-
-  charts.ttc = new Chart(document.getElementById('chartTTC'), {
-    type: 'bar',
-    data: {
-      labels: ['MT มี Inv', 'MT ไม่มี Inv', 'TT'],
-      datasets: [{
-        data: vals,
-        backgroundColor: colors,
-        borderRadius: 0,
-        barThickness: 80,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      layout: { padding: { top: 28 } },
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: {
-          label: ctx => ` เวลารวมเฉลี่ย: ${ctx.parsed.y.toFixed(1)} ชม.`
-        }}
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          ticks: { font:{size:10}, callback: v => v+' ชม.' },
-          grid: { color:'#F1F0EC' }
-        },
-        x: { ticks:{font:{size:12}}, grid:{display:false} }
-      }
-    },
-    plugins: [ttcPlugin]
-  });
-}
-
-
-// ─── Partners — Grouped by Channel (MT มี Inv / MT ไม่มี Inv / TT) ───
-// In-card preview shows the top PARTNER_PAGE_SIZE; "ดูเพิ่มเติม" opens the complete,
-// scrollable list in the shared fullscreen modal instead of loading more rows in place.
-const PARTNER_PAGE_SIZE = 10;
-let allPartnersSorted = []; // [name, count][]
-
-function channelColorOf(partnerName) {
-  if (MT_INV_PARTNERS.includes(partnerName)) return '#3D5A73';
-  if (MT_NOINV_PARTNERS.includes(partnerName)) return '#9C7A54';
-  return '#6B5573';
-}
-
-function partnerRowsHtml(list) {
-  const max   = allPartnersSorted[0]?.[1] || 1;
-  const total = allPartnersSorted.reduce((s,[,n]) => s+n, 0) || 1;
-  return list.length
-    ? list.map(([name, n]) => `
-    <div class="partner-row">
-      <div class="partner-name" title="${name}">${name}</div>
-      <div class="partner-bar-wrap"><div class="partner-bar" style="width:${n/max*100}%;background:${channelColorOf(name)};"></div></div>
-      <div class="partner-count">${n}</div>
-      <div class="partner-pct">${Math.round(n/total*100)}%</div>
-    </div>`).join('')
-    : '<div style="font-size:11px;color:var(--gray-300);padding:8px 0;">ไม่มีข้อมูลในช่วงนี้</div>';
-}
-
-function renderPartnerRows() {
-  document.getElementById('partnerListTT').innerHTML = partnerRowsHtml(allPartnersSorted.slice(0, PARTNER_PAGE_SIZE));
-  document.getElementById('partnerFullListWrap').innerHTML = partnerRowsHtml(allPartnersSorted);
-  const remaining = allPartnersSorted.length - PARTNER_PAGE_SIZE;
-  const seeMoreBtn = document.getElementById('partnerSeeMoreBtn');
-  if (remaining > 0) {
-    seeMoreBtn.style.display = '';
-    seeMoreBtn.textContent = `ดูเพิ่มเติม (อีก ${remaining} คู่ค้า)`;
-  } else {
-    seeMoreBtn.style.display = 'none';
-  }
-}
-
-function openPartnerFullList() {
-  document.getElementById('partnerFullListWrap').innerHTML = partnerRowsHtml(allPartnersSorted);
-  openModal(document.getElementById('partnerFullListWrap'), `จำนวนงานตามคู่ค้า (ทั้งหมด ${allPartnersSorted.length} คู่ค้า)`);
-}
-
-function renderPartners(data) {
-  const counts = {};
-  data.forEach(d => counts[d.partner] = (counts[d.partner]||0)+1);
-  allPartnersSorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
-  renderPartnerRows();
-  renderChannelPie(data);
-}
 
 // ─── Channel Share Pie ───
 function renderChannelPie(data) {
@@ -3545,17 +3929,32 @@ function renderChannelPie(data) {
 }
 
 // ─── Unified Table — Pagination ───
-let statusFilter = 'inprog';   // 'done' | 'inprog'
+// This table now lives only on In Progress (moved from SLA & Due Date) — permanently scoped to
+// in-progress docs, so statusFilter never changes from 'inprog' anymore (the จบ SLA toggle that
+// used to flip it is gone). Left as a variable rather than inlining 'inprog' everywhere below
+// since getFilteredItems()/renderUnifiedTableBody() still branch on it.
+let statusFilter = 'inprog';   // always 'inprog' now
+let dueDateFilter = 'all';     // 'all' | 'overdue' | 'within1' | 'within2' | 'over2'
 let cachedTableData = [];
 let currentPage = 1;
 const PAGE_SIZE = 15;
 
-function setStatusFilter(f) {
-  statusFilter = f;
+const DUE_DATE_FILTER_BTN_ID = {
+  all: 'tblFilterDueAll', overdue: 'tblFilterDueOverdue',
+  within1: 'tblFilterDueWithin1', within2: 'tblFilterDueWithin2', over2: 'tblFilterDueOver2',
+};
+const DUE_DATE_BUCKET_META = {
+  overdue: { label: '🔴 เกินกำหนดส่ง',  color: '#8C2E2E', bg: 'var(--red-light)' },
+  within1: { label: '🟡 ส่งภายในวันนี้',   color: '#7A5A1F', bg: 'var(--amber-light)' },
+  within2: { label: '🟠 ส่งภายในพรุ่งนี้',   color: '#8A4A1F', bg: '#F5E4D0' },
+  over2:   { label: '🟢 ภายใน >2 วัน',  color: '#2E6B3E', bg: 'var(--green-light)' },
+};
+function setDueDateFilter(f) {
+  dueDateFilter = f;
   currentPage = 1;
-  const btn = id => document.getElementById(id);
-  btn('tblFilterInprog').className = 'tbl-filter-btn' + (f==='inprog' ?' active-all':'');
-  btn('tblFilterDone').className   = 'tbl-filter-btn' + (f==='done'   ?' active-all':'');
+  Object.entries(DUE_DATE_FILTER_BTN_ID).forEach(([key, id]) => {
+    document.getElementById(id).className = 'tbl-filter-btn' + (key === f ? ' active-all' : '');
+  });
   renderUnifiedTableBody();
 }
 
@@ -3570,9 +3969,20 @@ function changePage(delta) {
 const TOTAL_SLA_LIMIT_MIN = 60 + 240 + 30 + 60 + 120 + 480; // 990 min = 16.5 hrs
 
 function getFilteredItems() {
-  return statusFilter === 'done'
+  const base = statusFilter === 'done'
     ? cachedTableData.filter(d => d.stage === 'จัดส่งสำเร็จ')
     : cachedTableData.filter(d => d.stage !== 'จัดส่งสำเร็จ' && d.stage !== CANCELLED_STAGE);
+  let items = (statusFilter !== 'inprog' || dueDateFilter === 'all')
+    ? base
+    : base.filter(d => d.dueDateBucket === dueDateFilter);
+  // Shipping Calendar (Warehouse role) — clicking a day filters this same table to just that day's
+  // Due Date, via the same dueDateKey() math the calendar's own cells are grouped by. Only ever
+  // set while the calendar is visible (renderRoleWidgets clears it otherwise), so this is a no-op
+  // for every other role/tab.
+  if (opCalDayFilter) {
+    items = items.filter(d => d.remainingDays !== null && dueDateKey(d.remainingDays * 1440) === opCalDayFilter);
+  }
+  return items;
 }
 
 function renderUnifiedTable(data) {
@@ -3580,6 +3990,13 @@ function renderUnifiedTable(data) {
   // exclude only cancelled (which have their own table).
   // isBreachedDone = completed but total time exceeded total SLA limit.
   const relevant = data.filter(d => d.stage !== CANCELLED_STAGE);
+
+  // Due Date / Remaining Day — reuses the same computeDueDateStats() proxy that drives Monthly
+  // Report's Overdue section, so a document flagged there is flagged the same way here.
+  const { overdueList, warnList } = computeDueDateStats(data);
+  const overdueIds = new Set(overdueList.map(d => d.sla));
+  const warnMap = new Map(warnList.map(d => [d.sla, d]));
+
   cachedTableData = relevant.map(d => {
     const h    = hoursElapsed(d.received);
     const over = isOverdue(d);
@@ -3594,13 +4011,26 @@ function renderUnifiedTable(data) {
                  ? d.sla.replace('SLA','SO') : '-');
     const inv  = d.inv !== undefined ? d.inv : ((d.stage === 'ส่งเอกสาร' || d.stage === 'จัดส่ง' || done)
                  ? d.sla.replace('SLA','IV') : '-');
-    return { ...d, hours:h, isOverdue:over, breachCount:bc, isBreachedDone, so, inv };
-  }).sort((a,b) => {
-    // Overdue first (sorted by wait time), then breached-done, then normal done
-    const aGroup = a.isOverdue ? 0 : a.isBreachedDone ? 1 : a.stage==='จัดส่งสำเร็จ' ? 3 : 2;
-    const bGroup = b.isOverdue ? 0 : b.isBreachedDone ? 1 : b.stage==='จัดส่งสำเร็จ' ? 3 : 2;
-    if (aGroup !== bGroup) return aGroup - bGroup;
-    return b.hours - a.hours;
+
+    let dueDateBucket = null, remainingDays = null;
+    if (!done) {
+      const limit = SLA_LIMITS[d.stage] || 240;
+      const remainingMin = limit - h * 60;
+      remainingDays = remainingMin / 1440;
+      if (overdueIds.has(d.sla)) dueDateBucket = 'overdue';
+      else if (warnMap.has(d.sla)) dueDateBucket = warnMap.get(d.sla).remainingMin >= -1440 ? 'within1' : 'within2';
+      else dueDateBucket = 'over2';
+    }
+
+    return { ...d, hours:h, isOverdue:over, breachCount:bc, isBreachedDone, so, inv, dueDateBucket, remainingDays };
+  }).sort((a, b) => {
+    // Default sort — most-overdue Remaining Day first (most negative days = furthest past due).
+    // Done docs (remainingDays === null, no ship-date urgency) sort last — moot in practice since
+    // this table now only ever displays in-progress rows (see statusFilter, above).
+    if (a.remainingDays === null && b.remainingDays === null) return 0;
+    if (a.remainingDays === null) return 1;
+    if (b.remainingDays === null) return -1;
+    return a.remainingDays - b.remainingDays;
   });
   currentPage = 1;
   renderUnifiedTableBody();
@@ -3618,10 +4048,6 @@ function renderUnifiedTableBody() {
   document.getElementById('btnNext').disabled = currentPage >= totalPages;
   document.getElementById('pageNumbers').textContent = `${items.length} รายการ · หน้า ${currentPage}/${totalPages}`;
 
-  function fmtTime(h) {
-    if(h>=48){const d=Math.floor(h/24);return `${d}ว. ${Math.round(h%24)}ชม.`;}
-    return `${h.toFixed(1)} ชม.`;
-  }
   function breachDots(n) {
     return Array.from({length:Math.min(Math.max(n,0),5)},(_,i)=>
       `<div class="breach-dot${i<n?'':' empty'}"></div>`).join('');
@@ -3630,25 +4056,54 @@ function renderUnifiedTableBody() {
     const dt=new Date(r);
     return `${dt.getDate()}/${dt.getMonth()+1} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
   }
+  // Due Date = the actual calendar date (NOW + remainingDays); Remaining Day = the status tag —
+  // matches the real system's own convention (DUE_DATE_SPEC.md §4: chip for status, plain value
+  // for the date itself).
+  function fmtDueDateActual(days) {
+    if (days === null) return '<span style="color:var(--gray-300)">-</span>';
+    const dt = new Date(NOW.getTime() + days * 86400000);
+    const label = `${dt.getDate()}/${dt.getMonth()+1}`;
+    return days < 0
+      ? `<span style="color:var(--red);font-weight:600;">${label}</span>`
+      : `<span style="color:var(--gray-700);font-weight:600;">${label}</span>`;
+  }
+  function dueDateChip(bucket) {
+    if (!bucket) return `<span class="badge-stage" style="background:var(--gray-100);color:var(--gray-500);">⚪ ส่งแล้ว</span>`;
+    const meta = DUE_DATE_BUCKET_META[bucket];
+    return `<span class="badge-stage" style="background:${meta.bg};color:${meta.color};">${meta.label}</span>`;
+  }
+  // "การดำเนินการ" — Stage + ทีมรับผิดชอบ combination decides what action, if any, applies to
+  // this row. Combinations outside this map get no button (this is an action column, not a data
+  // field, so there's nothing meaningful to show as "-").
+  function actionCell(d) {
+    const team = getTeam(d);
+    if (d.stage === 'เปิด SO' && (team === 'Admin MT' || team === 'Admin TT')) {
+      return `<td><button class="action-link-btn" onclick="goToSalesOrder()">เปิด SO →</button></td>`;
+    }
+    if (d.stage === 'Appv SO/Inv' && team === 'Admin MT') {
+      return `<td><button class="action-link-btn" onclick="goToSalesOrder()">Approve SO →</button></td>`;
+    }
+    if (d.stage === 'Appv SO/Inv' && team === 'Account') {
+      return `<td><button class="action-link-btn" disabled title="ระบบภายนอก (ERP) — จำลองไว้สำหรับ prototype นี้">เปิด Inv (ERP)</button></td>`;
+    }
+    if (d.stage === 'ส่งเอกสาร' && team === 'Account') {
+      return `<td><button class="action-link-btn" onclick="goToSalesOrder()">ไปที่ Sales Order →</button></td>`;
+    }
+    if (d.stage === 'จัดส่ง' && team === 'Warehouse') {
+      return `<td><button class="action-link-btn" onclick="goToSalesOrder()">ไปที่ Sales Order →</button></td>`;
+    }
+    return `<td></td>`;
+  }
 
   // "จบ SLA" only ever shows completed docs — Stage ปัจจุบัน is always "จัดส่งสำเร็จ" there, so drop it.
   const showCurrentStage = statusFilter !== 'done';
   document.getElementById('thCurrentStage').style.display = showCurrentStage ? '' : 'none';
-  const colCount = showCurrentStage ? 9 : 8;
+  const colCount = (showCurrentStage ? 10 : 9) + 1;
 
   document.getElementById('unifiedTableBody').innerHTML = slice.map(d => {
     const isDone = d.stage === 'จัดส่งสำเร็จ';
-    const cls  = d.isOverdue ? 'time-over' : '';
-    const sCls = d.isOverdue ? 'badge-overdue' : isDone ? 'badge-ok' : 'badge-pending';
     const rowStyle = isDone ? 'opacity:0.78;' : '';
-    const bsList = isDone ? breachedStagesList(d) : [];
-    const bsHtml = bsList.length
-      ? bsList.map(s=>{
-          const c = STAGES.find(st=>st.key===s)?.color || '#A6A399';
-          return `<span style="background:${c}1A;color:${c};border:1px solid ${c}55;border-radius:4px;padding:1px 5px;font-size:9px;font-weight:600;margin:1px;">${s}</span>`;
-        }).join('')
-      : isDone ? '<span style="color:var(--green);font-size:10px;">ผ่าน SLA</span>' : '<span style="color:var(--gray-300)">-</span>';
-    const stageCell = showCurrentStage ? `<td><span class="badge-stage ${sCls}">${d.stage}</span></td>` : '';
+    const stageCell = showCurrentStage ? `<td>${stageChip(d.stage)}</td>` : '';
     return `<tr style="${rowStyle}">
       <td style="font-weight:500">${d.partner}</td>
       <td><button onclick="openSlaDrawer('${d.sla}')"
@@ -3658,10 +4113,12 @@ function renderUnifiedTableBody() {
       <td style="font-size:11px;color:var(--gray-500)">${d.so}</td>
       <td style="font-size:11px;color:var(--gray-500)">${d.inv}</td>
       ${stageCell}
+      ${teamBadgeCell(d)}
       <td style="font-size:11px;color:var(--gray-500)">${fmtDate(d.received)}</td>
-      <td class="${cls}" style="font-weight:700">${fmtTime(d.hours)}</td>
-      <td style="max-width:180px;white-space:normal;line-height:1.6;">${bsHtml}</td>
+      <td style="font-size:11.5px;">${fmtDueDateActual(d.remainingDays)}</td>
+      <td>${dueDateChip(d.dueDateBucket)}</td>
       <td style="font-size:11px;color:var(--gray-500);max-width:160px;white-space:normal;line-height:1.4;">${d.note ? d.note : '<span style="color:var(--gray-300)">-</span>'}</td>
+      ${actionCell(d)}
     </tr>`;
   }).join('') || `<tr><td colspan="${colCount}" style="text-align:center;color:var(--gray-400);padding:20px">ไม่มีรายการ</td></tr>`;
 }
@@ -3671,14 +4128,21 @@ function jumpPage(p) { currentPage = p; renderUnifiedTableBody(); }
 // ─── Download Excel ───
 function downloadTable() {
   const items = getFilteredItems();
-  const headers = ['คู่ค้า','เลขที่ SLA','เลขที่ SO','เลขที่ Inv','Stage ปัจจุบัน','รับเมื่อ','เวลาค้าง (ชม.)','หมายเหตุ'];
+  const dueDateStr = days => {
+    if (days === null) return '-';
+    const dt = new Date(NOW.getTime() + days * 86400000);
+    return `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()}`;
+  };
+  const remainingLabel = b => b ? (DUE_DATE_BUCKET_META[b]?.label || b) : 'ส่งแล้ว';
+  const headers = ['คู่ค้า','เลขที่ SLA','เลขที่ SO','เลขที่ Inv','Stage ปัจจุบัน','รับเมื่อ','Due Date','Remaining Day','หมายเหตุ'];
   const rows = items.map(d => [
     d.partner, d.sla, d.so, d.inv, d.stage, d.received,
-    +d.hours.toFixed(1),
+    dueDateStr(d.remainingDays),
+    remainingLabel(d.dueDateBucket),
     d.note || '-'
   ]);
   const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-  ws['!cols'] = [{wch:22},{wch:14},{wch:14},{wch:12},{wch:14},{wch:17},{wch:12},{wch:36}];
+  ws['!cols'] = [{wch:22},{wch:14},{wch:14},{wch:12},{wch:14},{wch:17},{wch:14},{wch:20},{wch:36}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'SLA Tracking');
   XLSX.writeFile(wb, `SLA_Tracking_${new Date().toISOString().slice(0,10)}.xlsx`);
@@ -3739,6 +4203,10 @@ function renderCancelledTableBody() {
     return `${dt.getDate()}/${dt.getMonth()+1}/${dt.getFullYear()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
   }
 
+  // "ยกเลิกที่ Stage" chip — the shared system-wide stageChip() (STAGES palette), so this always
+  // matches the same stage's color everywhere else in the dashboard.
+  const cancelStageChip = stageChip;
+
   document.getElementById('cancelledTableBody').innerHTML = slice.length
     ? slice.map(d => {
         const channelLabel = channelLabelOf(d);
@@ -3758,7 +4226,7 @@ function renderCancelledTableBody() {
           <td style="font-size:11px;color:var(--gray-500)">${so}</td>
           <td style="font-size:11px;color:var(--gray-500)">${inv}</td>
           <td><span style="background:${cc.bg};color:${cc.fg};border-radius:4px;padding:2px 7px;font-size:10.5px;font-weight:700;">${channelLabel}</span></td>
-          <td><span class="badge-stage badge-cancelled">${d.cancelledAt || '-'}</span></td>
+          <td>${cancelStageChip(d.cancelledAt)}</td>
           <td style="font-size:11px;color:var(--gray-500)">${fmtDate(d.received)}</td>
           <td style="font-size:11px;color:var(--gray-600);max-width:280px;white-space:normal;line-height:1.4;">${d.note || '<span style="color:var(--gray-300)">-</span>'}</td>
         </tr>`;
@@ -4012,13 +4480,13 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(
 
 // ═══════════════ CONTROLS ═══════════════
 // Single ค้นหา button applies the เดือน/ปี selection everywhere — re-renders whichever module
-// is currently active (the main render() pipeline, plus Team Performance's own gauges/table
-// when that tab is open, since it isn't part of the render() call chain).
+// is currently active (the main render() pipeline, plus Team Performance's own gauges/table when
+// Monthly Report is open, since that part isn't part of the render() call chain).
 function applyMonthFilter() {
   currentMonth = document.getElementById('monthFilter').value;
   currentYear  = +document.getElementById('yearFilter').value;
   render();
-  if (document.getElementById('module-teamperf').style.display !== 'none') renderTeamPerf();
+  if (document.getElementById('module-report').style.display !== 'none') renderTeamPerf();
 }
 
 function setChannel(ch) {
@@ -4042,6 +4510,8 @@ window.addEventListener('DOMContentLoaded', () => {
     // default table filter = In-Progress
     statusFilter = 'inprog';
     render();
+    updateStickyOffsets();
+    initAnchorScrollSpy();
     document.getElementById('loadingOverlay').classList.add('hidden');
   }, 500);
 });
